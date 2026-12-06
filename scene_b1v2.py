@@ -22,6 +22,17 @@ crowd,_=card('crowd','crowd.png',0,6.2,-0.55,4.3)
 mic,_=card('mic','micman.png',1.05,4.6,-0.95,2.0)
 p1,_=card('p1','photog1.png',-1.0,2.3,-0.35,1.55)
 p3,_=card('p3','photog3.png',1.02,2.25,-0.38,1.5)
+# Sam Altman walks on from stage left and waves (bottom-anchored card)
+al,_=card('altman','altman_walk.png',-4.4,11.85,0.75,2.8)
+for v in al.data.vertices: v.co.y+=0  # plane is rotated; keep centre anchor
+for t_,x_ in [(0,-4.6),(2.3,-4.6),(4.3,-2.75),(10,-2.75)]:
+    al.location=(x_,11.85,0.75); al.keyframe_insert('location',frame=T(t_))
+# step bob while walking
+fc=[c for c in (al.animation_data.action.fcurves if hasattr(al.animation_data.action,'fcurves') else [])]
+import math as _m
+for f in range(T(2.3),T(4.3)+1):
+    al.location=(-4.6+(-2.75+4.6)*((f-T(2.3))/(T(4.3)-T(2.3))),11.85,0.75+0.025*abs(_m.sin((f-T(2.3))/FPS*_m.pi*2.2)))
+    al.keyframe_insert('location',frame=f)
 # flash sprites near photographers' cameras + exposure pops
 fl=[]
 for i,(x,y,z) in enumerate([(-0.86,2.2,0.18),(1.05,2.15,0.17),(-0.2,5.5,0.0),(0.6,5.4,0.05)]):
