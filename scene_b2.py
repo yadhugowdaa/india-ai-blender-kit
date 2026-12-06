@@ -159,7 +159,7 @@ else:
     o=V.render.image_settings
     try: o.media_type='VIDEO'
     except Exception: pass
-    o.file_format='FFMPEG'; V.render.ffmpeg.format='MPEG4'; V.render.ffmpeg.codec='H264'; V.render.ffmpeg.constant_rate_factor='HIGHEST'
+    o.file_format='FFMPEG'; V.render.ffmpeg.format='MPEG4'; V.render.ffmpeg.codec='H264'; V.render.ffmpeg.constant_rate_factor='PERC_LOSSLESS'
     V.render.ffmpeg.audio_codec='AAC'; V.render.ffmpeg.audio_bitrate=256; V.render.ffmpeg.audio_mixrate=48000
     V.render.filepath=os.path.join(D,'102-block01.mp4'); V.render.use_sequencer=True
     bpy.context.window_manager.windows and None
