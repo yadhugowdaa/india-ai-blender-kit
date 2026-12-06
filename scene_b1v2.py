@@ -27,18 +27,21 @@ crowd,_=card('crowd','crowd.png',0,6.2,-0.55,4.3)
 mic,_=card('mic','micman.png',1.05,4.6,-0.95,2.0)
 p1,_=card('p1','photog1.png',-1.0,2.3,-0.35,1.55)
 p3,_=card('p3','photog3.png',1.02,2.25,-0.38,1.5)
-# Sam Altman walks on from stage left and waves (bottom-anchored card)
-al,_=card('altman','altman_walk.png',-4.4,11.85,0.75,2.8)
-for v in al.data.vertices: v.co.y+=0  # plane is rotated; keep centre anchor
-for t_,x_ in [(0,-4.6),(2.3,-4.6),(4.3,-2.75),(10,-2.75)]:
-    al.location=(x_,11.85,0.75); al.keyframe_insert('location',frame=T(t_))
-al.hide_render=True; al.keyframe_insert('hide_render',frame=1); al.hide_render=False; al.keyframe_insert('hide_render',frame=T(2.45))
-# step bob while walking
-fc=[c for c in (al.animation_data.action.fcurves if hasattr(al.animation_data.action,'fcurves') else [])]
-import math as _m
-for f in range(T(2.3),T(4.3)+1):
-    al.location=(-4.3+(-2.75+4.3)*((f-T(2.3))/(T(4.3)-T(2.3))),11.85,0.75+0.025*abs(_m.sin((f-T(2.3))/FPS*_m.pi*2.2)))
-    al.keyframe_insert('location',frame=f)
+# Sam Altman seated in the left stage armchair, mic in right hand; left hand gestures by swapping two poses
+H_=2.35; FLOOR=-0.613; CX=-1.69
+zc=FLOOR+H_*(910-470.5)/941; xc=CX+(836-823)*H_/941
+alb,_=card('alt_b','alt_seat_b.png',xc,11.85,zc,H_)
+alc,_=card('alt_c','alt_seat_c.png',xc,11.84,zc,H_)
+swaps=[0,1.0,1.7,2.3,2.9,3.4,4.1,4.6,5.3,5.8,6.5,6.95]
+for i,t in enumerate(swaps):
+    up=(i%2==0)
+    alb.hide_render=not up; alc.hide_render=up
+    alb.keyframe_insert('hide_render',frame=T(t)); alc.keyframe_insert('hide_render',frame=T(t))
+for o in (alb,alc):
+    for f in range(1,T(7.4),3):
+        o.rotation_euler=(math.radians(90),math.radians(0.5*math.sin(f/FPS*2.1)),0)
+        o.location=(xc,o.location.y,zc+0.006*math.sin(f/FPS*1.3))
+        o.keyframe_insert('rotation_euler',frame=f); o.keyframe_insert('location',frame=f)
 # flash sprites near photographers' cameras + exposure pops
 fl=[]
 for i,(x,y,z) in enumerate([(-0.86,2.2,0.18),(1.05,2.15,0.17),(-0.2,5.5,0.0),(0.6,5.4,0.05)]):
