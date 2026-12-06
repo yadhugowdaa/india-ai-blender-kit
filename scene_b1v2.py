@@ -92,10 +92,8 @@ def assemble(nfr, total, outname, mixname, clipname, clip_off):
     im=col.new_image('frames',os.path.join(D,'frV1',fr[0]),1,1)
     for f in fr[1:]: im.elements.append(f)
     st=nfr+1
-    bg=col.new_movie('clipbg',os.path.join(D,clipname),2,st-clip_off); bg.frame_offset_start=clip_off
-    bg.frame_final_end=total+1; bg.transform.scale_x=bg.transform.scale_y=2.7; bg.color_multiply=0.55
-    bl=col.new_effect('blur','GAUSSIAN_BLUR',3,frame_start=st,length=total+1-st,input1=bg)
-    bl.size_x=bl.size_y=45
+    bg=col.new_image('hallbg',os.path.join(D,'hall.png'),2,st); bg.frame_final_end=total+1
+    bg.transform.scale_x=bg.transform.scale_y=1.3; bg.color_multiply=0.5
     fg=col.new_movie('clipfg',os.path.join(D,clipname),4,st-clip_off); fg.frame_offset_start=clip_off; fg.frame_final_end=total+1
     fg.transform.scale_x=fg.transform.scale_y=1080/1280
     wc=col.new_effect('white','COLOR',5,frame_start=st,length=8); wc.color=(1,1,1); wc.blend_type='ALPHA_OVER'
