@@ -49,7 +49,7 @@ plane('paper',0.4,0.1,0,2.4,1.2,pm)
 bpy.ops.object.empty_add(location=(0.3,0.05,0)); aim=bpy.context.object
 bpy.ops.object.light_add(type='AREA',location=(-1.1,1.3,1.6)); k1=bpy.context.object; k1.data.energy=95; k1.data.size=0.8; k1.data.color=(1,0.95,0.86)
 c=k1.constraints.new('TRACK_TO'); c.target=aim; c.track_axis='TRACK_NEGATIVE_Z'; c.up_axis='UP_Y'
-W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; bg=W.node_tree.nodes['Background']; bg.inputs[0].default_value=(0.97,0.98,1.0,1); bg.inputs[1].default_value=0.42
+W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; bg=W.node_tree.nodes['Background']; bg.inputs[0].default_value=(1.0,0.975,0.93,1); bg.inputs[1].default_value=0.42
 T=lambda s:1+round(s*FPS)
 def keyval(m,node,f,v):
     n=m.node_tree.nodes[node]; n.outputs[0].default_value=v; n.outputs[0].keyframe_insert('default_value',frame=f)
@@ -68,7 +68,25 @@ box('block',SW+0.012,SH+0.012,0.03,0.023,(0.45,0.26,0.12,1),0.45)
 bpy.ops.mesh.primitive_cylinder_add(radius=0.014,depth=0.07,vertices=32); hn=bpy.context.object; hn.location=(0,0,0.073); hn.parent=st; hn.data.materials.append(bpy.data.materials['block']); bpy.ops.object.shade_smooth()
 bpy.ops.mesh.primitive_uv_sphere_add(radius=0.024,segments=32,ring_count=16); kb=bpy.context.object; kb.location=(0,0,0.115); kb.scale=(1,1,0.8); kb.parent=st; kb.data.materials.append(bpy.data.materials['block']); bpy.ops.object.shade_smooth()
 st.rotation_euler[2]=math.radians(-3)
-for o_ in st.children: o_.hide_render=True; o_.hide_viewport=True
+REST=(0.335,-0.02,0.0)
+for t,x,y,z,r in [(0,SI[0],SI[1],0.30,-3),(0.25,SI[0],SI[1],0.12,-3),(0.42,SI[0],SI[1],0.0,-3),(0.6,SI[0],SI[1],0.0,-3),(0.95,SI[0],SI[1],0.30,-3),(1.7,REST[0],REST[1],0.06,14),(2.0,REST[0],REST[1],0.0,14)]:
+    st.location=(x,y,z); st.rotation_euler[2]=math.radians(r); st.keyframe_insert('location',frame=T(t)); st.keyframe_insert('rotation_euler',frame=T(t))
+# --- printed tweet (used in block 3) peeking in at the right, red marker on it ---
+TWX,TWY=0.765,0.04; PW=0.26; PH=PW*2200/2460
+pt=plane('tweet',TWX,TWY,0.0004,PW,PH,mat('tweet','tweet_print.png',alpha=False,rough=0.8,spec=0.2)); pt.rotation_euler[2]=math.radians(-2)
+yp=plane('year',0,0,0,PW*150/2460,PH*66/2200,mat('year','year2023.png',alpha=False,rough=0.8)); yp.parent=pt; yp.location=((1369.5/2460-0.5)*PW,(0.5-192/2200)*PH,0.0002)
+for (tx_,ty_,r) in [(-0.11,0.105,35),(0.11,0.105,-35)]:
+    tp=plane('tape',0,0,0,0.065,0.02,mat('tape','tape.png',rough=0.6,spec=0.3)); tp.parent=pt; tp.location=(tx_,ty_,0.0008); tp.rotation_euler[2]=math.radians(r)
+bpy.ops.object.empty_add(); mk=bpy.context.object; mk.name='marker'
+def cyl(name,r,dep,x,col,rough):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=dep,vertices=32); o=bpy.context.object; o.name=name
+    o.rotation_euler=(0,math.radians(90),0); o.location=(x,0,0); o.parent=mk
+    m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=col; b.inputs['Roughness'].default_value=rough
+    o.data.materials.append(m); bpy.ops.object.shade_smooth(); return o
+cyl('mk_body',0.0075,0.10,0.0,(0.92,0.92,0.9,1),0.35)
+cyl('mk_cap',0.0082,0.045,0.07,(0.62,0.04,0.05,1),0.3)
+cyl('mk_end',0.0072,0.008,-0.054,(0.62,0.04,0.05,1),0.3)
+mk.location=(0.695,-0.035,0.0075); mk.rotation_euler[2]=math.radians(68)
 # --- phone with the paused clip on screen ---
 PX,PY=0.55,0.06; SWs,SHs=0.0675,0.12
 bpy.ops.mesh.primitive_cube_add(size=1); ph=bpy.context.object; ph.scale=(SWs+0.008,SHs+0.02,0.008); bpy.ops.object.transform_apply(scale=True)
@@ -86,6 +104,7 @@ mp=N.new('ShaderNodeMix'); mp.data_type='RGBA'; L.new(pv.outputs[0],mp.inputs['F
 mx=N.new('ShaderNodeMix'); mx.data_type='RGBA'; L.new(gv.outputs[0],mx.inputs['Factor']); L.new(mp.outputs['Result'],mx.inputs['A']); mx.inputs['B'].default_value=(0,1,0,1)
 L.new(mx.outputs['Result'],bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value=1.0
 sp=plane('screen',PX,PY,0.0085,SWs,SHs,scr)
+ph.rotation_euler[2]=math.radians(-4); sp.rotation_euler[2]=math.radians(-4)
 pv.outputs[0].default_value=1
 rb=N.new('ShaderNodeRGBToBW'); L.new(mx.outputs['Result'],rb.inputs[0])
 dv=N.new('ShaderNodeValue'); dv.name='desat'; dv.outputs[0].default_value=0
@@ -93,12 +112,6 @@ md=N.new('ShaderNodeMix'); md.data_type='RGBA'; L.new(dv.outputs[0],md.inputs['F
 L.new(md.outputs['Result'],bs.inputs['Emission Color'])
 dv.outputs[0].default_value=0.55
 
-# --- printed tweet taped on the paper ---
-TWX,TWY=1.0,0.05; PW=0.26; PH=PW*2200/2460
-pt=plane('tweet',TWX,TWY,0.0004,PW,PH,mat('tweet','tweet_print.png',alpha=False,rough=0.8,spec=0.2)); pt.rotation_euler[2]=math.radians(-2)
-yp=plane('year',0,0,0,PW*150/2460,PH*66/2200,mat('year','year2023.png',alpha=False,rough=0.8)); yp.parent=pt; yp.location=((1369.5/2460-0.5)*PW,(0.5-192/2200)*PH,0.0002)
-for (tx_,ty_,r) in [(-0.11,0.105,35),(0.11,0.105,-35)]:
-    tp=plane('tape',0,0,0,0.065,0.02,mat('tape','tape.png',rough=0.6,spec=0.3)); tp.parent=pt; tp.location=(tx_,ty_,0.0008); tp.rotation_euler[2]=math.radians(r)
 # red marker underline under CHALLENGE ACCEPTED, revealed left to right
 UX=(675/2460-0.5)*PW; UY=(0.5-700/2200)*PH; UW=(1060-330)/2460*PW; UH=UW*120/1600
 um=bpy.data.materials.new('under'); um.use_nodes=True; N2=um.node_tree.nodes; L2=um.node_tree.links; b2=N2['Principled BSDF']; b2.inputs['Roughness'].default_value=0.5
@@ -141,7 +154,10 @@ R=S.render; R.engine='CYCLES'; S.cycles.device='GPU' if GPU else 'CPU'; S.cycles
 S.cycles.use_denoising=True; S.cycles.max_bounces=4; S.cycles.diffuse_bounces=2; S.cycles.glossy_bounces=1; S.cycles.transparent_max_bounces=6
 R.resolution_x=1920; R.resolution_y=1080; R.resolution_percentage=int(args[2]) if len(args)>2 else 100
 R.use_motion_blur=True; R.motion_blur_shutter=0.5
-S.view_settings.view_transform='Standard'; S.view_settings.look='None'
+S.view_settings.view_transform='Standard'; S.view_settings.look='None'; S.view_settings.exposure=0.12
+S.view_settings.use_curve_mapping=True; cm=S.view_settings.curve_mapping; c0=cm.curves[3]
+c0.points[0].location=(0,0.0); c0.points[1].location=(1,1); c0.points.new(0.25,0.215); c0.points.new(0.75,0.79); cm.update()
+cm.white_level=(1.0,0.985,0.95)
 R.image_settings.file_format='JPEG'; R.image_settings.quality=94
 if mode=='green':
     scr.node_tree.nodes['green'].outputs[0].default_value=1
