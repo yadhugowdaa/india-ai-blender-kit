@@ -27,11 +27,12 @@ al,_=card('altman','altman_walk.png',-4.4,11.85,0.75,2.8)
 for v in al.data.vertices: v.co.y+=0  # plane is rotated; keep centre anchor
 for t_,x_ in [(0,-4.6),(2.3,-4.6),(4.3,-2.75),(10,-2.75)]:
     al.location=(x_,11.85,0.75); al.keyframe_insert('location',frame=T(t_))
+al.hide_render=True; al.keyframe_insert('hide_render',frame=1); al.hide_render=False; al.keyframe_insert('hide_render',frame=T(2.45))
 # step bob while walking
 fc=[c for c in (al.animation_data.action.fcurves if hasattr(al.animation_data.action,'fcurves') else [])]
 import math as _m
 for f in range(T(2.3),T(4.3)+1):
-    al.location=(-4.6+(-2.75+4.6)*((f-T(2.3))/(T(4.3)-T(2.3))),11.85,0.75+0.025*abs(_m.sin((f-T(2.3))/FPS*_m.pi*2.2)))
+    al.location=(-4.3+(-2.75+4.3)*((f-T(2.3))/(T(4.3)-T(2.3))),11.85,0.75+0.025*abs(_m.sin((f-T(2.3))/FPS*_m.pi*2.2)))
     al.keyframe_insert('location',frame=f)
 # flash sprites near photographers' cameras + exposure pops
 fl=[]
