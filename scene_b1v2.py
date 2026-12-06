@@ -14,8 +14,13 @@ def card(name,fn,x,y,z,h,alpha=True):
     for k in list(N): N.remove(k)
     out=N.new('ShaderNodeOutputMaterial'); em=N.new('ShaderNodeEmission'); tr=N.new('ShaderNodeBsdfTransparent'); mx=N.new('ShaderNodeMixShader')
     tx=N.new('ShaderNodeTexImage'); tx.image=im; tx.interpolation='Cubic'; tx.extension='CLIP'
-    L.new(tx.outputs['Color'],em.inputs['Color']); em.inputs['Strength'].default_value=1.0
-    L.new(tx.outputs['Alpha'] if alpha else tx.outputs['Alpha'],mx.inputs[0]); L.new(tr.outputs[0],mx.inputs[1]); L.new(em.outputs[0],mx.inputs[2]); L.new(mx.outputs[0],out.inputs[0])
+    tc=N.new('ShaderNodeTexCoord'); nz=N.new('ShaderNodeTexNoise'); nz.noise_dimensions='4D'; nz.inputs['Scale'].default_value=900; nz.inputs['Detail'].default_value=0
+    L.new(tc.outputs['Window'],nz.inputs['Vector']); dr=nz.inputs['W'].driver_add('default_value'); dr.driver.expression='frame*0.731'
+    gm_=N.new('ShaderNodeMath'); gm_.operation='MULTIPLY_ADD'; gm_.inputs[1].default_value=0.22; gm_.inputs[2].default_value=0.89; L.new(nz.outputs['Fac'],gm_.inputs[0])
+    mul=N.new('ShaderNodeMix'); mul.data_type='RGBA'; mul.blend_type='MULTIPLY'; mul.inputs['Factor'].default_value=1.0
+    L.new(tx.outputs['Color'],mul.inputs['A']); L.new(gm_.outputs[0],mul.inputs['B'])
+    L.new(mul.outputs['Result'],em.inputs['Color']); em.inputs['Strength'].default_value=1.0
+    L.new(tx.outputs['Alpha'],mx.inputs[0]); L.new(tr.outputs[0],mx.inputs[1]); L.new(em.outputs[0],mx.inputs[2]); L.new(mx.outputs[0],out.inputs[0])
     o.data.materials.append(m); return o,m
 hall,_=card('hall','hall.png',0,12,0.9,8.6,alpha=False)
 crowd,_=card('crowd','crowd.png',0,6.2,-0.55,4.3)
@@ -61,16 +66,6 @@ ck(2.4,0.05,0.4,0.1,fd=11,fs=2.8)
 ck(4.4,0.25,2.6,0.0,yaw=-3,fd=9,fs=2.8)
 ck(6.0,1.5,2.9,-0.42,yaw=-10,pitch=0,lens=40,fd=1.8,fs=2.0)
 ck(7.3,1.95,3.45,-0.52,yaw=-20,pitch=0,lens=38,fd=1.25,fs=2.0)
-# film grain plane in front of camera
-bpy.ops.mesh.primitive_plane_add(size=1); gp=bpy.context.object; gp.name='grain'; gp.parent=cam; gp.location=(0,0,-0.12); gp.scale=(0.2,0.12,1)
-gm=bpy.data.materials.new('grain'); gm.use_nodes=True; N=gm.node_tree.nodes; L=gm.node_tree.links
-for k in list(N): N.remove(k)
-out=N.new('ShaderNodeOutputMaterial'); em=N.new('ShaderNodeEmission'); tr=N.new('ShaderNodeBsdfTransparent'); mx=N.new('ShaderNodeMixShader')
-nz=N.new('ShaderNodeTexNoise'); nz.noise_dimensions='4D'; nz.inputs['Scale'].default_value=2600; nz.inputs['Detail'].default_value=0
-fc=nz.inputs['W'].driver_add('default_value'); fc.driver.expression='frame*0.731'
-L.new(nz.outputs['Fac'],em.inputs['Color']); em.inputs['Strength'].default_value=1.0
-mx.inputs[0].default_value=0.13; L.new(tr.outputs[0],mx.inputs[1]); L.new(em.outputs[0],mx.inputs[2]); L.new(mx.outputs[0],out.inputs[0])
-gp.data.materials.append(gm); gp.visible_shadow=False
 # render
 try:
     cp=bpy.context.preferences.addons['cycles'].preferences; cp.compute_device_type='OPTIX'; cp.refresh_devices()
