@@ -103,7 +103,7 @@ def zoom_to(o,t,p,P_,s_,rot=None):
 def shot(name,fn,z,flow=None,key=False):
     m=img_mat('m_'+name,P(fn),key,flow=flow); return m,plane(name,m,z)
 def vis(m,t0,t1,fi=0.06,fo=0.06):
-    key_opacity(m,[(F(t0-fi),0),(F(t0),1),(F(t1),1),(F(t1+fo),0)])
+    key_opacity(m,[(F(t0)-max(1,round(fi*30)),0),(F(t0),1),(F(t1),1),(F(t1)+max(1,round(fo*30)),0)])
 KICKS=[round(15.8+0.54*i,2) for i in range(40) if 22.3<=15.8+0.54*i<=36.2]
 m14,n14=shot('neuron','14_neuron.png',0,(0.02,0.0,6,0.5))
 m15,n15=shot('wall','15_wall.png',1,(0.01,0.0,8,0.3))
@@ -274,6 +274,6 @@ except Exception: pass
 r.image_settings.file_format='FFMPEG'
 r.ffmpeg.format='MPEG4'; r.ffmpeg.codec='H264'; r.ffmpeg.constant_rate_factor='PERC_LOSSLESS'
 r.ffmpeg.audio_codec='AAC'; r.ffmpeg.audio_bitrate=256; r.ffmpeg.audio_mixrate=48000
-r.filepath=os.path.join(BASE,'renders','S001-chunk3-v2.mp4')
+r.filepath=os.path.join(BASE,'renders','S001-chunk3-v3.mp4')
 os.makedirs(os.path.join(BASE,'renders'),exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BASE,'S001_chunk3.blend'),copy=True)
