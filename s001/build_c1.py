@@ -186,7 +186,7 @@ for t in BEATS+[0.25]:
     rig.keyframe_insert('location',frame=f-1); rig.keyframe_insert('rotation_euler',frame=f-1)
 # ---------- audio ----------
 se=sc.sequence_editor_create()
-seqs=getattr(se,'strips',None) or se.sequences
+seqs=se.strips if hasattr(se,'strips') else se.sequences
 def snd(path,t,ch,vol):
     if not os.path.exists(path): return None
     s=seqs.new_sound(os.path.basename(path)+str(t),path,ch,F(t)); s.volume=vol; return s
@@ -201,7 +201,10 @@ for path,t,vol in [(S('c1_spark_ignite'),0.15,0.8),(S('sfx01_zap'),1.5,0.6),(S('
     (S('c1_sub_impact'),8.1,0.8),(S('c1_sub_impact'),8.5,0.6),(S('c1_sub_impact'),9.4,0.6),(S('sfx04_galaxy_sparkle'),9.4,0.4)]:
     snd(path,t,ch,vol); ch=2+((ch-1)%6)
 # ---------- output ----------
-r=sc.render; r.image_settings.file_format='FFMPEG'
+r=sc.render
+try: r.image_settings.media_type='VIDEO'
+except Exception: pass
+r.image_settings.file_format='FFMPEG'
 r.ffmpeg.format='MPEG4'; r.ffmpeg.codec='H264'; r.ffmpeg.constant_rate_factor='PERC_LOSSLESS'
 r.ffmpeg.audio_codec='AAC'; r.ffmpeg.audio_bitrate=256; r.ffmpeg.audio_mixrate=48000
 r.filepath=os.path.join(BASE,'renders','S001-chunk1-v5.mp4')
