@@ -109,7 +109,7 @@ if mode=='still':
     for s in [float(x) for x in args[3].split(',')]:
         S.frame_set(T(s)); R.filepath=os.path.join(D,f'still_{s}.jpg'); bpy.ops.render.render(write_still=True)
 def assemble(nfr,outname,mixname):
-    V=bpy.data.scenes.new('assemble'); V.render.fps=FPS; V.frame_start=1; V.frame_end=nfr
+    V=bpy.data.scenes.new('assemble'); V.view_settings.view_transform='Standard'; V.view_settings.look='None'; V.render.fps=FPS; V.frame_start=1; V.frame_end=nfr
     V.render.resolution_x=1920; V.render.resolution_y=1080; V.render.resolution_percentage=100
     se=V.sequence_editor_create(); col=se.strips if hasattr(se,'strips') else se.sequences
     fr=sorted(f for f in os.listdir(os.path.join(D,'frB5')) if f.endswith('.jpg'))[:nfr]

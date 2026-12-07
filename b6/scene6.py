@@ -225,7 +225,7 @@ CK=[(0,-0.05,-0.25,0.45),(1.3,-0.05,-0.25,0.42),(1.75,-0.06,-0.2,0.8),(2.3,-0.08
     (5.2,-0.015,0.18,2.3),(5.65,-0.01,0.18,2.22),(6.25,0.85,0.15,1.0),(6.6,YX,YY,0.47),(7.9,YX,YY,0.43),(8.55,0.25,0.11,1.35),(9.9,0.25,0.11,1.2),(11.55,0.25,0.11,1.12),
     (12.45,xm(1)+0.1,0.13,1.15),(15.9,xm(1)+0.1,0.13,1.08),(16.9,xm(1)+0.1,0.15,1.08),(19.6,xm(1)+0.1,0.13,1.1),(21.3,xm(1)+0.1,0.13,1.12),
     (22.4,xm(11)+0.08,0.26,0.86),(23.35,xm(21)+0.04,0.29,0.8),(24.3,xm(21)+0.02,0.28,0.66),(26.7,xm(21)+0.025,0.285,0.64),
-    (27.7,xm(28)+0.05,0.32,0.86),(28.45,xm(34)+0.02,0.34,0.9),(29.6,X0+0.41,0.2,2.05),(30.35,X0+0.42,0.2,2.02),(31.2,xm(34)+0.02,0.36,0.9),(DUR,xm(34)+0.015,0.36,0.82)]
+    (27.7,xm(28)+0.05,0.32,0.86),(28.45,xm(34)+0.02,0.34,0.9),(29.6,X0+0.41,0.2,2.05),(30.35,X0+0.42,0.2,2.02),(31.2,xm(34)-0.01,0.385,1.0),(DUR,xm(34)-0.015,0.385,0.94)]
 for t,x,y,d in CK: camkey(T(t),x,y,d)
 for t,fs in [(0,3.5),(1.3,3.5),(2.1,0.85),(5.9,0.85),(6.45,4.0),(7.8,4.0),(8.4,0.85),(DUR,0.85)]:
     cam.data.dof.aperture_fstop=fs; cam.data.dof.keyframe_insert('aperture_fstop',frame=T(t))
@@ -251,7 +251,7 @@ if mode=='still':
     for s in [float(x) for x in args[3].split(',')]:
         S.frame_set(T(s)); R.filepath=os.path.join(D,'st',f'still_{s}.jpg'); bpy.ops.render.render(write_still=True)
 def assemble(nfr,outname,mixname):
-    V=bpy.data.scenes.new('assemble'); V.render.fps=FPS; V.frame_start=1; V.frame_end=nfr
+    V=bpy.data.scenes.new('assemble'); V.view_settings.view_transform='Standard'; V.view_settings.look='None'; V.render.fps=FPS; V.frame_start=1; V.frame_end=nfr
     V.render.resolution_x=1920; V.render.resolution_y=1080; V.render.resolution_percentage=100
     se=V.sequence_editor_create(); col=se.strips if hasattr(se,'strips') else se.sequences
     fr=sorted(f for f in os.listdir(os.path.join(D,'frB6')) if f.endswith('.jpg'))[:nfr]
