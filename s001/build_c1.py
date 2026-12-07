@@ -153,18 +153,21 @@ def txt(name,body,fnt,rgb,size,y,t_in,t_out,z=10,glow=True,sx=1.0,pop=True,stren
         gm=color_mat('m_'+name+'_glow',(0,0,0),0.0); g.data.materials.clear(); g.data.materials.append(gm); g.data.extrude=0; g.data.offset=0.035
         key_opacity(gm,[(F(t_in)-1,0),(F(t_in)+3,0.92),(F(t_out)-1,0.92),(F(t_out),0)])
     return o
-txt('t_yourbrain','YOUR BRAIN',F_HEAT,HEAT_CORE,1.35,6.1,0.25,2.6)
-txt('t_vsai_vs','VS',F_HEAT,WHITE,0.7,5.05,1.5,2.6)
-txt('t_vsai_ai','AI.',F_AI,ICE,1.35,4.1,1.5,2.6)
-txt('t_close','IT\'S NOT\nEVEN CLOSE.',F_REB,RED,1.7,5.0,2.6,3.45,sx=0.82,strength=1.1)
-txt('t_aineeds','AI NEEDS A',F_AI,WHITE,0.75,6.3,3.4,7.2)
-txt('t_plant','NUCLEAR POWER PLANT.',F_AI,ICE,0.85,5.3,3.4,7.2)
-txt('t_yb2','YOUR BRAIN?',F_HEAT,HEAT_CORE,1.0,3.9,5.2,7.2)
-txt('t_burger','ONE BURGER.',F_HEAT,HEAT,1.45,2.65,5.8,7.2,strength=2.0)
-txt('t_has','YOUR BRAIN HAS',F_HEAT,WHITE,0.75,6.4,7.45,10.71)
-txt('t_100t','100 TRILLION',F_HEAT,HEAT,1.5,5.2,7.45,10.71,strength=2.0)
-txt('t_conn','CONNECTIONS.',F_HEAT,HEAT_CORE,0.95,4.0,7.45,10.71)
-txt('t_stars','MORE THAN ALL THE STARS\nIN OUR GALAXY.',F_HEAT,WHITE,0.62,2.6,8.5,10.71)
+exec(open(os.path.join(BASE,'textstyle.py'),encoding='utf-8').read())
+say('a1','YOUR BRAIN',1.4,5.3,0.25,2.6)
+say('a2','VS',0.8,4.15,1.5,2.6)
+say('a3','AI.',1.4,3.0,1.5,2.6)
+say('b1','IT\'S NOT',1.7,4.9,2.6,3.45,hl=True)
+say('b2','EVEN CLOSE.',1.7,3.2,2.6,3.45,hl=True)
+say('c1','AI NEEDS A',1.0,5.6,3.4,7.2)
+say('c2','NUCLEAR POWER PLANT.',1.0,4.5,3.4,7.2)
+say('c3','YOUR BRAIN?',1.0,3.25,5.2,7.2)
+say('c4','ONE BURGER.',1.4,1.95,5.8,7.2,hl=True)
+say('d1','YOUR BRAIN HAS',0.95,5.6,7.45,10.71)
+say('d2','100 TRILLION',1.5,4.4,7.45,10.71,hl=True)
+say('d3','CONNECTIONS.',1.0,3.2,7.45,10.71)
+say('d4','MORE THAN ALL THE STARS',0.8,2.2,8.5,10.71)
+say('d5','IN OUR GALAXY.',0.8,1.35,8.5,10.71)
 # top dark gradient so text always reads
 gm_=bpy.data.materials.new('m_topgrad'); gm_.use_nodes=True; nt=gm_.node_tree; nt.nodes.clear()
 o_=nt.nodes.new('ShaderNodeOutputMaterial'); tc_=nt.nodes.new('ShaderNodeTexCoord'); sp_=nt.nodes.new('ShaderNodeSeparateXYZ')
@@ -208,6 +211,6 @@ except Exception: pass
 r.image_settings.file_format='FFMPEG'
 r.ffmpeg.format='MPEG4'; r.ffmpeg.codec='H264'; r.ffmpeg.constant_rate_factor='PERC_LOSSLESS'
 r.ffmpeg.audio_codec='AAC'; r.ffmpeg.audio_bitrate=256; r.ffmpeg.audio_mixrate=48000
-r.filepath=os.path.join(BASE,'renders','S001-chunk1-v7.mp4')
+r.filepath=os.path.join(BASE,'renders','S001-chunk1-v8.mp4')
 os.makedirs(os.path.join(BASE,'renders'),exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BASE,'S001_chunk1.blend'),copy=True)

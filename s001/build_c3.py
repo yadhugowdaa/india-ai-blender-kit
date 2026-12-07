@@ -214,34 +214,19 @@ def txt(name,body,fnt,rgb,size,y,t_in,t_out,z=10,glow=True,sx=1.0,pop=True,stren
     return o
 
 
-txt('t_one','1 OF YOUR NEURONS',F_HEAT,HEAT_CORE,1.0,6.2,22.4,25.5)
-txt('t_1000','= 1,000 AI NEURONS.',F_AI,ICE,1.0,5.0,23.42,25.5)
-txt('t_learn','LEARN SOMETHING NEW,',F_HEAT,WHITE,0.85,6.3,25.58,28.8)
-txt('t_and','AND YOUR BRAIN',F_HEAT,HEAT_CORE,1.0,5.25,26.66,28.8)
-txt('t_changes','CHANGES ITSELF.',F_HEAT,HEAT,1.25,4.05,26.66,28.8,strength=2.0)
-txt('t_cant','AI CAN\'T.',F_REB,RED,2.0,2.6,27.74,28.8,sx=0.85,strength=1.2)
-txt('t_smartest','THE SMARTEST',F_REB,RED,1.35,7.0,32.62,36.21,sx=0.85,strength=1.3)
-txt('t_universe','IN THE UNIVERSE.',F_HEAT,WHITE,0.7,4.75,33.68,36.21)
-# SHIT: burning letters (fire texture flowing inside the letters)
-cu=bpy.data.curves.new('t_shit','FONT'); cu.body='SHIT'; cu.font=F_HEAT; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=1.9
-sh=link(bpy.data.objects.new('t_shit',cu)); sh.parent=rig; sh.location=(0,5.95-1.3,10.3)
-fm=img_mat('m_shit',os.path.join(IMG,'03_flame.png'),flow=(0.08,0.0,4,1.2))
-nt=fm.node_tree; tex=[n for n in nt.nodes if n.bl_idname=='ShaderNodeTexImage'][0]
-nt.nodes['bright'].outputs[0].default_value=2.6
-tcs=[n for n in nt.nodes if n.bl_idname=='ShaderNodeTexCoord']
-for tcn in tcs:
-    for lk in list(tcn.outputs['UV'].links):
-        nt.links.new(tcn.outputs['Generated'],lk.to_socket); nt.links.remove(lk)
-cu.materials.append(fm)
-key_opacity(fm,[(F(33.14)-1,0),(F(33.14),1),(F(36.21),1)])
-sh.scale=(1.6,1.6,1); sh.keyframe_insert('scale',frame=F(33.14)); sh.scale=(1,1,1); sh.keyframe_insert('scale',frame=F(33.14)+5)
+exec(open(os.path.join(BASE,'textstyle.py'),encoding='utf-8').read())
+say('h1','1 OF YOUR NEURONS',1.0,5.5,22.4,25.5)
+say('h2','= 1,000 AI NEURONS.',1.2,4.2,23.42,25.5,hl=True)
+say('i1','LEARN SOMETHING NEW,',0.95,5.6,25.58,28.8)
+say('i2','AND YOUR BRAIN',1.0,4.5,26.66,28.8)
+say('i3','CHANGES ITSELF.',1.2,3.3,26.66,28.8)
+say('i4','AI CAN\'T.',1.6,1.9,27.74,28.8,hl=True)
+say('j1','THE SMARTEST',1.3,5.7,32.62,36.21)
+sh=say('j2','SHIT',2.1,4.25,33.14,36.21,hl=True)
 for k in KICKS:
     if k>33.2:
-        sh.scale=(1.08,1.08,1); sh.keyframe_insert('scale',frame=F(k)); sh.scale=(1,1,1); sh.keyframe_insert('scale',frame=F(k)+6)
-# dark copy behind SHIT for contrast
-cu2=cu.copy(); cu2.materials.clear(); sb=link(bpy.data.objects.new('t_shit_bg',cu2)); sb.parent=rig; sb.location=(0.06,5.95-1.3-0.1,10.1); cu2.offset=0.05
-sbm=color_mat('m_shit_bg',(0,0,0),0.0); cu2.materials.append(sbm); key_opacity(sbm,[(F(33.14)-1,0),(F(33.14)+2,0.9),(F(36.21),0.9)])
-# embers glow behind SHIT
+        sh.scale=(1.1,1.1,1); sh.keyframe_insert('scale',frame=F(k)); sh.scale=(1,1,1); sh.keyframe_insert('scale',frame=F(k)+6)
+say('j3','IN THE UNIVERSE.',0.95,2.85,33.68,36.21)
 # top dark gradient so text always reads
 gm_=bpy.data.materials.new('m_topgrad'); gm_.use_nodes=True; nt=gm_.node_tree; nt.nodes.clear()
 o_=nt.nodes.new('ShaderNodeOutputMaterial'); tc_=nt.nodes.new('ShaderNodeTexCoord'); sp_=nt.nodes.new('ShaderNodeSeparateXYZ')
@@ -289,6 +274,6 @@ except Exception: pass
 r.image_settings.file_format='FFMPEG'
 r.ffmpeg.format='MPEG4'; r.ffmpeg.codec='H264'; r.ffmpeg.constant_rate_factor='PERC_LOSSLESS'
 r.ffmpeg.audio_codec='AAC'; r.ffmpeg.audio_bitrate=256; r.ffmpeg.audio_mixrate=48000
-r.filepath=os.path.join(BASE,'renders','S001-chunk3-v1.mp4')
+r.filepath=os.path.join(BASE,'renders','S001-chunk3-v2.mp4')
 os.makedirs(os.path.join(BASE,'renders'),exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BASE,'S001_chunk3.blend'),copy=True)

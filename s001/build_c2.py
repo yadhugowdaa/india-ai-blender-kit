@@ -165,23 +165,24 @@ def txt(name,body,fnt,rgb,size,y,t_in,t_out,z=10,glow=True,sx=1.0,pop=True,stren
         key_opacity(gm,[(F(t_in)-1,0),(F(t_in)+3,0.92),(F(t_out)-1,0.92),(F(t_out),0)])
     return o
 
-txt('t_packed','ALL PACKED INTO',F_HEAT,WHITE,0.8,6.3,10.75,12.5)
-txt('t_13','JUST 1.3 KG.',F_HEAT,HEAT,1.5,5.0,11.25,12.5,strength=2.0)
+exec(open(os.path.join(BASE,'textstyle.py'),encoding='utf-8').read())
+say('e1','ALL PACKED INTO',1.0,5.5,10.75,12.5)
+say('e2','JUST 1.3 KG.',1.5,4.2,11.25,12.5,hl=True)
+say('f1','ONE TINY PIECE',1.0,5.6,12.5,19.1)
+say('f2','OF YOUR BRAIN',1.0,4.5,12.5,19.1)
+say('f3','= 1.4 MILLION GB.',1.3,3.2,15.8,19.1,hl=True)
+say('f4','HARD DRIVES',0.7,-0.4,17.42,19.0,x=-1.9,pop=False)
+say('f5','TINY PART OF BRAIN',0.6,-4.6,17.96,19.0,x=-1.3,pop=False)
+say('g1','YOUR BRAIN\'S WIRES?',1.0,5.6,19.1,22.31)
+say('g2','×1',1.6,4.2,19.58,20.12,hl=True)
+say('g3','×2',1.6,4.2,20.12,20.66,hl=True)
+say('g4','×3',1.6,4.2,20.66,21.2,hl=True)
+say('g5','4 TIMES',1.6,4.2,21.2,22.31,hl=True)
+say('g6','AROUND THE EARTH.',1.0,2.8,21.2,22.31)
 # reading on the scale panel (child of the scale plane)
 cu=bpy.data.curves.new('t_panel','FONT'); cu.body='1.3 KG'; cu.font=F_AI; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=0.75
 pn=link(bpy.data.objects.new('t_panel',cu)); pn.parent=scl; pn.location=(0.1,-5.1,0.05)
 pm=color_mat('m_panel',(0.12,0.04,0.0),1.0); cu.materials.append(pm); key_opacity(pm,[(F(11.2),0),(F(11.25),1),(F(12.5),1),(F(12.55),0)])
-txt('t_tiny','ONE TINY PIECE',F_HEAT,WHITE,0.85,6.3,12.5,19.1)
-txt('t_ofyb','OF YOUR BRAIN',F_HEAT,HEAT_CORE,0.85,5.35,12.5,19.1)
-txt('t_gb','= 1.4 MILLION GB.',F_HEAT,HEAT,1.35,4.1,15.8,19.1,strength=2.0)
-txt('t_hd','HARD DRIVES',F_AI,ICE,0.5,-0.4,17.42,19.0,x=-1.9)
-txt('t_tp','TINY PART OF BRAIN',F_HEAT,HEAT_CORE,0.55,-4.6,17.96,19.0,x=-1.4)
-txt('t_wires','YOUR BRAIN\'S WIRES?',F_HEAT,HEAT_CORE,1.0,6.2,19.1,22.31)
-txt('t_x1','×1',F_HEAT,HEAT,1.7,4.6,19.58,20.12,strength=2.0)
-txt('t_x2','×2',F_HEAT,HEAT,1.7,4.6,20.12,20.66,strength=2.0)
-txt('t_x3','×3',F_HEAT,HEAT,1.7,4.6,20.66,21.2,strength=2.0)
-txt('t_4t','4 TIMES',F_HEAT,HEAT,1.5,4.8,21.2,22.31,strength=2.0)
-txt('t_around','AROUND THE EARTH.',F_HEAT,WHITE,0.75,3.55,21.2,22.31)
 # top dark gradient so text always reads
 gm_=bpy.data.materials.new('m_topgrad'); gm_.use_nodes=True; nt=gm_.node_tree; nt.nodes.clear()
 o_=nt.nodes.new('ShaderNodeOutputMaterial'); tc_=nt.nodes.new('ShaderNodeTexCoord'); sp_=nt.nodes.new('ShaderNodeSeparateXYZ')
@@ -225,6 +226,6 @@ except Exception: pass
 r.image_settings.file_format='FFMPEG'
 r.ffmpeg.format='MPEG4'; r.ffmpeg.codec='H264'; r.ffmpeg.constant_rate_factor='PERC_LOSSLESS'
 r.ffmpeg.audio_codec='AAC'; r.ffmpeg.audio_bitrate=256; r.ffmpeg.audio_mixrate=48000
-r.filepath=os.path.join(BASE,'renders','S001-chunk2-v2.mp4')
+r.filepath=os.path.join(BASE,'renders','S001-chunk2-v3.mp4')
 os.makedirs(os.path.join(BASE,'renders'),exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BASE,'S001_chunk2.blend'),copy=True)
