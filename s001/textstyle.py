@@ -5,7 +5,7 @@ def _fire_mat(name):
     nt=m.node_tree
     for tcn in [n for n in nt.nodes if n.bl_idname=='ShaderNodeTexCoord']:
         for lk in list(tcn.outputs['UV'].links):
-            nt.links.new(tcn.outputs['Generated'],lk.to_socket); nt.links.remove(lk)
+            ts=lk.to_socket; nt.links.new(tcn.outputs['Generated'],ts)
     tex=[n for n in nt.nodes if n.bl_idname=='ShaderNodeTexImage'][0]
     em=[n for n in nt.nodes if n.bl_idname=='ShaderNodeEmission'][0]
     mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1.0
