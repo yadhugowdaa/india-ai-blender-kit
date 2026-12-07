@@ -100,7 +100,7 @@ m_spark=img_mat('m_spark',P('01_spark.png'),True,flow=(0.025,0.0,8,0.5)); spark=
 m_chip=img_mat('m_chip',P('02_chip.png'),True); chip=plane('chip',m_chip,0.5)
 m_flame=img_mat('m_flame',P('03_flame.png'),flow=(0.045,0.0,5,0.6)); flame=plane('flame',m_flame,1)
 m_plant=img_mat('m_plant',P('04_plant.png'),flow=(0.04,0.55,4,0.25)); plant=plane('plant',m_plant,2)
-m_burg=img_mat('m_burger',P('05_burger_brain.png'),flow=(0.03,0.45,6,0.5)); burg=plane('burger',m_burg,3)
+m_burg=img_mat('m_burger',P('05_burger_brain.png'),True,flow=(0.03,0.45,6,0.5)); burg=plane('burger',m_burg,3)
 m_gal=img_mat('m_galaxy',P('06_galaxy_brain.png')); gal=plane('galaxy',m_gal,4)
 # spark: drift to centre + push in (spark sits lower-left in the source image)
 def spk(t,T,s): kloc(spark,F(t),loc=(T[0]+0.15*s,T[1]-0.03*s,0),scale=s)
@@ -115,17 +115,17 @@ key_opacity(m_flame,[(F(2.55),0),(F(2.6),1),(F(3.25),1),(F(3.45),0)])
 m_flame.node_tree.nodes['bright'].outputs[0].default_value=0.5
 # plant: enter from steam (top) and tilt down 3.3-5.0, then zoom into red light 5.0-5.4
 # red light sits at ~ (0.67, 0.60) of the image (u,v) -> plane coords x=(0.67-0.5)*9=1.53, y=(0.60-0.5)*16=1.6
-kloc(plant,F(3.25),loc=(0,-7,2),scale=1.9); kloc(plant,F(3.8),loc=(0,-2.5,2),scale=1.25); kloc(plant,F(4.95),loc=(0,-1.8,2),scale=1.12)
+kloc(plant,F(3.25),loc=(0,-7,2),scale=1.9); kloc(plant,F(3.8),loc=(0,-2.5,2),scale=1.25); kloc(plant,F(4.95),loc=(0,-1.2,2),scale=1.02)
 kloc(plant,F(5.35),loc=(-1.53*9,-1.6*9,2),scale=9.0)
 key_opacity(m_plant,[(F(3.2),0),(F(3.4),1),(F(5.25),1),(F(5.4),0)])
 # burger/brain: start tight on the brain (ember) then pull out to reveal burger at 5.8
-kloc(burg,F(5.2),loc=(0,-14,3),scale=4.0); kloc(burg,F(5.8),loc=(0,-3.6,3),scale=0.8); kloc(burg,F(7.2),loc=(0,-3.4,3),scale=0.84)
+kloc(burg,F(5.2),loc=(0,-14,3),scale=4.0); kloc(burg,F(5.8),loc=(0,-3.6,3),scale=0.55); kloc(burg,F(7.2),loc=(0,-3.55,3),scale=0.57)
 kloc(burg,F(7.4),rotz=0); kloc(burg,F(7.45),rotz=0)
 key_opacity(m_burg,[(F(5.2),0),(F(5.35),1),(F(7.2),1),(F(7.38),0)]); kloc(burg,F(7.45),scale=2.4)
 burg.rotation_euler.z=0; burg.keyframe_insert('rotation_euler',index=2,frame=F(7.0)); burg.rotation_euler.z=-2.5; burg.keyframe_insert('rotation_euler',index=2,frame=F(7.45))
 # galaxy: spin in and settle, slow push
 gal.rotation_euler.z=2.8; gal.keyframe_insert('rotation_euler',index=2,frame=F(7.2)); gal.rotation_euler.z=0; gal.keyframe_insert('rotation_euler',index=2,frame=F(7.9))
-kloc(gal,F(7.2),loc=(0,-1.5,4),scale=2.3); kloc(gal,F(7.9),loc=(0,-3.4,4),scale=1.0); kloc(gal,F(10.7),scale=1.1)
+kloc(gal,F(7.2),loc=(0,-1.5,4),scale=2.3); kloc(gal,F(7.9),loc=(0,-2.8,4),scale=1.0); kloc(gal,F(10.7),scale=1.1)
 key_opacity(m_gal,[(F(7.2),0),(F(7.4),1),(F(10.7),1)])
 # ---------- flash ----------
 m_fl=color_mat('m_flash',(1,0.85,0.7),3.0); fl=plane('flash',m_fl,8,40,60)
@@ -208,6 +208,6 @@ except Exception: pass
 r.image_settings.file_format='FFMPEG'
 r.ffmpeg.format='MPEG4'; r.ffmpeg.codec='H264'; r.ffmpeg.constant_rate_factor='PERC_LOSSLESS'
 r.ffmpeg.audio_codec='AAC'; r.ffmpeg.audio_bitrate=256; r.ffmpeg.audio_mixrate=48000
-r.filepath=os.path.join(BASE,'renders','S001-chunk1-v5.mp4')
+r.filepath=os.path.join(BASE,'renders','S001-chunk1-v7.mp4')
 os.makedirs(os.path.join(BASE,'renders'),exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BASE,'S001_chunk1.blend'),copy=True)
