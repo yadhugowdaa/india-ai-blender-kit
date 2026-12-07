@@ -212,6 +212,7 @@ for f in range(T(11.5),NF+1):
     yu,yc=yv(head(US,m)),yv(head(CN,m)); gap=yu-yc; sp=min(max((0.07-gap)/0.07,0),1)*0.024
     xh=xm(max(m,0))+0.085
     key(rs['us'],'location',f,(xh,yu+sp,0.0045)); key(rs['cn'],'location',f,(xh,max(yc-sp,0.018),0.0042))
+for o in [ring,brk1,brk2,pct,lines['us'],lines['cn']]: o.visible_shadow=False
 # ================= camera =================
 bpy.ops.object.camera_add(); cam=bpy.context.object; S.camera=cam
 cam.data.lens=85; cam.data.dof.use_dof=True; cam.data.dof.aperture_fstop=0.85
@@ -240,7 +241,7 @@ try:
     GPU=any(dv.use for dv in cp.devices)
 except Exception: GPU=False
 R=S.render; R.engine='CYCLES'; S.cycles.device='GPU' if GPU else 'CPU'; S.cycles.samples=int(args[1]) if len(args)>1 else 24
-S.cycles.use_denoising=True; S.cycles.max_bounces=6; S.cycles.transmission_bounces=4; S.cycles.diffuse_bounces=2; S.cycles.glossy_bounces=1; S.cycles.transparent_max_bounces=8
+S.cycles.use_denoising=True; S.cycles.denoiser='OPTIX' if GPU else 'OPENIMAGEDENOISE'; S.cycles.max_bounces=6; S.cycles.transmission_bounces=4; S.cycles.diffuse_bounces=2; S.cycles.glossy_bounces=1; S.cycles.transparent_max_bounces=8
 R.resolution_x=1920; R.resolution_y=1080; R.resolution_percentage=int(args[2]) if len(args)>2 else 100
 R.use_motion_blur=True; R.motion_blur_shutter=0.5; R.use_persistent_data=True
 S.view_settings.view_transform='Standard'; S.view_settings.look='None'
