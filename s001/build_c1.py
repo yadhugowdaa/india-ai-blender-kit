@@ -141,6 +141,7 @@ def font(n,fallback=None):
 F_HEAT=font('Anton-Regular.ttf'); F_REB=font('RozhaOne-Regular.ttf'); F_AI=bpy.data.fonts.load(r'C:\Windows\Fonts\bahnschrift.ttf',check_existing=True)
 HEAT=(1.0,0.55,0.12); HEAT_CORE=(1.0,0.82,0.45); RED=(0.85,0.02,0.01); ICE=(0.45,0.85,1.0); WHITE=(1,1,1)
 def txt(name,body,fnt,rgb,size,y,t_in,t_out,z=10,glow=True,sx=1.0,pop=True,strength=1.6):
+    y=y-1.3
     cu=bpy.data.curves.new(name,'FONT'); cu.body=body; cu.font=fnt; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.size=size
     o=link(bpy.data.objects.new(name,cu)); o.location=(0,y,z); o.scale=(sx,1,1); o.parent=rig
     m=color_mat('m_'+name,rgb,strength); o.data.materials.append(m)
@@ -155,7 +156,7 @@ def txt(name,body,fnt,rgb,size,y,t_in,t_out,z=10,glow=True,sx=1.0,pop=True,stren
 txt('t_yourbrain','YOUR BRAIN',F_HEAT,HEAT_CORE,1.35,6.1,0.25,2.6)
 txt('t_vsai_vs','VS',F_HEAT,WHITE,0.7,5.05,1.5,2.6)
 txt('t_vsai_ai','AI.',F_AI,ICE,1.35,4.1,1.5,2.6)
-txt('t_close','IT\'S NOT\nEVEN CLOSE.',F_REB,RED,1.7,1.5,2.6,3.45,sx=0.82,strength=1.1)
+txt('t_close','IT\'S NOT\nEVEN CLOSE.',F_REB,RED,1.7,5.0,2.6,3.45,sx=0.82,strength=1.1)
 txt('t_aineeds','AI NEEDS A',F_AI,WHITE,0.75,6.3,3.4,7.2)
 txt('t_plant','NUCLEAR POWER PLANT.',F_AI,ICE,0.85,5.3,3.4,7.2)
 txt('t_yb2','YOUR BRAIN?',F_HEAT,HEAT_CORE,1.0,3.9,5.2,7.2)
@@ -173,7 +174,7 @@ nt.links.new(tc_.outputs['UV'],sp_.inputs[0]); nt.links.new(sp_.outputs[1],mr_.i
 nt.links.new(tr_.outputs[0],mx_.inputs[1]); nt.links.new(em_.outputs[0],mx_.inputs[2]); nt.links.new(mx_.outputs[0],o_.inputs[0])
 try: gm_.surface_render_method='BLENDED'
 except Exception: pass
-tg=plane('topgrad',gm_,9.0,w=12,h=11); tg.parent=rig; tg.location=(0,3.2,9.0)
+tg=plane('topgrad',gm_,9.0,w=12,h=11); tg.parent=rig; tg.location=(0,2.4,9.0)
 # ---------- shake ----------
 rig.location=(0,0,0); rig.keyframe_insert('location',frame=1); rig.rotation_euler=(0,0,0); rig.keyframe_insert('rotation_euler',frame=1)
 for t in BEATS+[0.25]:
