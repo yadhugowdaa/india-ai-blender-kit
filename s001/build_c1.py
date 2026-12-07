@@ -119,13 +119,13 @@ kloc(plant,F(3.25),loc=(0,-7,2),scale=1.9); kloc(plant,F(3.8),loc=(0,-2.5,2),sca
 kloc(plant,F(5.35),loc=(-1.53*9,-1.6*9,2),scale=9.0)
 key_opacity(m_plant,[(F(3.2),0),(F(3.4),1),(F(5.25),1),(F(5.4),0)])
 # burger/brain: start tight on the brain (ember) then pull out to reveal burger at 5.8
-kloc(burg,F(5.2),loc=(0,-14,3),scale=4.0); kloc(burg,F(5.8),loc=(0,-2.6,3),scale=0.82); kloc(burg,F(7.2),loc=(0,-2.4,3),scale=0.86)
+kloc(burg,F(5.2),loc=(0,-14,3),scale=4.0); kloc(burg,F(5.8),loc=(0,-3.6,3),scale=0.8); kloc(burg,F(7.2),loc=(0,-3.4,3),scale=0.84)
 kloc(burg,F(7.4),rotz=0); kloc(burg,F(7.45),rotz=0)
 key_opacity(m_burg,[(F(5.2),0),(F(5.35),1),(F(7.2),1),(F(7.38),0)]); kloc(burg,F(7.45),scale=2.4)
 burg.rotation_euler.z=0; burg.keyframe_insert('rotation_euler',index=2,frame=F(7.0)); burg.rotation_euler.z=-2.5; burg.keyframe_insert('rotation_euler',index=2,frame=F(7.45))
 # galaxy: spin in and settle, slow push
 gal.rotation_euler.z=2.8; gal.keyframe_insert('rotation_euler',index=2,frame=F(7.2)); gal.rotation_euler.z=0; gal.keyframe_insert('rotation_euler',index=2,frame=F(7.9))
-kloc(gal,F(7.2),loc=(0,-1.5,4),scale=2.3); kloc(gal,F(7.9),loc=(0,-2.4,4),scale=1.0); kloc(gal,F(10.7),scale=1.1)
+kloc(gal,F(7.2),loc=(0,-1.5,4),scale=2.3); kloc(gal,F(7.9),loc=(0,-3.4,4),scale=1.0); kloc(gal,F(10.7),scale=1.1)
 key_opacity(m_gal,[(F(7.2),0),(F(7.4),1),(F(10.7),1)])
 # ---------- flash ----------
 m_fl=color_mat('m_flash',(1,0.85,0.7),3.0); fl=plane('flash',m_fl,8,40,60)
