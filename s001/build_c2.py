@@ -115,9 +115,6 @@ key_opacity(m_sc,[(F(10.7),1),(F(12.4),1),(F(12.55),0)])
 HP=(0.0,-4.1)
 zoom_to(mac,12.4,HP,HP,1.6); zoom_to(mac,13.0,HP,HP,1.0); zoom_to(mac,14.6,HP,(0,-3.5),1.6); zoom_to(mac,15.8,HP,(0,-2.5),14.0)
 key_opacity(m_ma,[(F(12.4),0),(F(12.55),1),(F(15.7),1),(F(15.82),0)])
-# hot-point glow pulse on the macro
-gp=color_mat('m_hot',(1,0.8,0.5),6.0); hot=plane('hot',gp,1.5,0.25,0.25); hot.parent=mac; hot.location=(HP[0],HP[1],0.05)
-key_opacity(gp,[(F(12.5),0),(F(13.2),0),(F(13.5),0.9),(F(13.9),0.3),(F(14.3),0.9),(F(14.7),0.3),(F(15.1),1),(F(15.75),1),(F(15.82),0)])
 # cube: burst out of the hot point on the kick
 CU=(0.0,-2.0)
 zoom_to(cub,15.8,CU,(0,-2.5),0.25,rot=0.6); zoom_to(cub,16.0,CU,CU,1.0,rot=0.0); zoom_to(cub,16.7,CU,CU,1.08,rot=0.0); zoom_to(cub,16.9,CU,CU,2.6,rot=-0.9)
@@ -178,7 +175,7 @@ txt('t_tiny','ONE TINY PIECE',F_HEAT,WHITE,0.85,6.3,12.5,19.1)
 txt('t_ofyb','OF YOUR BRAIN',F_HEAT,HEAT_CORE,0.85,5.35,12.5,19.1)
 txt('t_gb','= 1.4 MILLION GB.',F_HEAT,HEAT,1.35,4.1,15.8,19.1,strength=2.0)
 txt('t_hd','HARD DRIVES',F_AI,ICE,0.5,-0.4,17.42,19.0,x=-1.9)
-txt('t_tp','TINY PART OF BRAIN',F_HEAT,HEAT_CORE,0.45,-4.9,17.96,19.0,x=-1.6)
+txt('t_tp','TINY PART OF BRAIN',F_HEAT,HEAT_CORE,0.55,-4.6,17.96,19.0,x=-1.4)
 txt('t_wires','YOUR BRAIN\'S WIRES?',F_HEAT,HEAT_CORE,1.0,6.2,19.1,22.31)
 txt('t_x1','×1',F_HEAT,HEAT,1.7,4.6,19.58,20.12,strength=2.0)
 txt('t_x2','×2',F_HEAT,HEAT,1.7,4.6,20.12,20.66,strength=2.0)
@@ -228,6 +225,6 @@ except Exception: pass
 r.image_settings.file_format='FFMPEG'
 r.ffmpeg.format='MPEG4'; r.ffmpeg.codec='H264'; r.ffmpeg.constant_rate_factor='PERC_LOSSLESS'
 r.ffmpeg.audio_codec='AAC'; r.ffmpeg.audio_bitrate=256; r.ffmpeg.audio_mixrate=48000
-r.filepath=os.path.join(BASE,'renders','S001-chunk2-v1.mp4')
+r.filepath=os.path.join(BASE,'renders','S001-chunk2-v2.mp4')
 os.makedirs(os.path.join(BASE,'renders'),exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BASE,'S001_chunk2.blend'),copy=True)
