@@ -163,7 +163,7 @@ def yv(s): return (s-950)/600*0.40
 def xm(i): return X0+i*XS
 lines={}
 for k in ['us','cn']:
-    o=plane('line_'+k,X0-0.01+RJ['CWm']/2,RJ['CHm']/2,0.0005 if k=='us' else 0.0004,RJ['CWm'],RJ['CHm'],mat('line_'+k,f'line_{k}.png',grow=0,rough=0.7,spec=0.25)); lines[k]=o
+    o=plane('line_'+k,X0-0.01+RJ['CWm']/2,RJ['CHm']/2,0.0025 if k=='us' else 0.0018,RJ['CWm'],RJ['CHm'],mat('line_'+k,f'line_{k}.png',grow=0,rough=0.7,spec=0.25)); lines[k]=o
 plane('xaxis',X0-0.02+0.38,-0.006,0.0002,0.76,0.76*60/6000,mat('xax','line2.png',rough=0.8),anchor='c')
 plane('yaxis',X0-0.02,0.212,0.0002,0.436*60/2200,0.436,mat('yax','vline.png',rough=0.8))
 tk={}
@@ -178,14 +178,14 @@ rs={'us':stkcard('rs_us','st2_us.png',0.032),'cn':stkcard('rs_cn','st2_cn.png',0
 tag1=stkcard('tag_gpt4','tag_gpt4.png',0.024); tag1.location=(xm(0)+0.06,yv(1322)+0.035,0.0045); tag1.rotation_euler[2]=math.radians(2)
 tag2=stkcard('tag_ds','tag_ds.png',0.024); tag2.location=(xm(21)+0.04,yv(1400)-0.05,0.0045); tag2.rotation_euler[2]=math.radians(-2.5)
 appear(tag1,17.0); appear(tag2,23.4)
-ring=iplane('ring','ring.png',xm(21),yv(1402),0.05,z=0.0007); appear(ring,24.4,pop=1.15)
+ring=iplane('ring','ring.png',xm(21),yv(1402),0.05,z=0.0036); appear(ring,24.4,pop=1.15)
 b1h=yv(1315)-yv(987)
-brk1=plane('brk1',xm(1)+0.016,yv(987)+b1h/2,0.0006,0.018,b1h,mat('brk1','brk1.png',grow='-y'))
+brk1=plane('brk1',xm(1)+0.016,yv(987)+b1h/2,0.0032,0.018,b1h,mat('brk1','brk1.png',grow='-y'))
 wipe(brk1,1,yv(1315)+0.01,yv(987)-0.01,19.95,20.7)
 b2h=yv(1503)-yv(1464)+0.006
-brk2=plane('brk2',xm(34)+0.016,(yv(1503)+yv(1464))/2,0.0006,0.010,b2h,mat('brk2','brk2.png',grow='-y'))
+brk2=plane('brk2',xm(34)+0.016,(yv(1503)+yv(1464))/2,0.0032,0.010,b2h,mat('brk2','brk2.png',grow='-y'))
 wipe(brk2,1,yv(1503)+0.01,yv(1464)-0.01,30.55,30.85)
-pct=iplane('pct','pct.png',xm(34)-0.05,0.40,0.055,anchor='b'); appear(pct,30.75)
+pct=iplane('pct','pct.png',xm(34)-0.05,0.40,0.055,z=0.0034,anchor='b'); appear(pct,30.75)
 appear(tk['FEB_2025'],21.4,pop=1.15); appear(tk['MAR_2026'],26.9,pop=1.15)
 for name in ['JUN_2023']: appear(tk[name],12.6,pop=1.1)
 wipe(title,0,X0-0.03,X0+0.5,28.45,29.0); wipe(srcr,0,X0-0.03,X0+0.62,28.9,29.5)
