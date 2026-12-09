@@ -189,13 +189,13 @@ def flash(fr, col=(1,1,1,1), n=2):
 A0,A1=1,F(3.52)
 mist=img('A_mist','02-jungle-mist.png',14,1.12)
 hero=img('A_hero','03-boy-fig-tree-hero.png',10,1.16,feather_top=0.22)
-pil=img('A_pilgrims','04-pilgrims-kneeling-cutout.png',5,0.46)
-mix_dim(pil,0.62)
+pil=img('A_pilgrims','04-pilgrims-kneeling-cutout.png',5,0.66)
+mix_dim(pil,0.5)
 for o in (mist,hero,pil): vis(o,A0,A1)
 ease(mist,'location',[(1,(0,0.9,-14)),(A1,(0,1.6,-14))],'LINEAR')
 ease(hero,'location',[(1,(0,-6.2,-10)),(F(1.5),(0,-0.25,-10)),(A1,(0,0.1,-10))])
 ease(hero,'scale',[(1,(1,1,1)),(A1,(1.07,1.07,1))],'LINEAR')
-ease(pil,'location',[(F(0.7),(0,-4.0,-5)),(F(1.8),(0.05,-1.95,-5)),(A1,(-0.08,-1.9,-5))])
+ease(pil,'location',[(F(0.7),(0,-4.6,-5)),(F(1.8),(0.05,-2.35,-5)),(A1,(-0.1,-2.3,-5))])
 ease(pil,'scale',[(F(0.7),(1,1,1)),(A1,(1.05,1.05,1))],'LINEAR')
 haze=img('A_haze','02-jungle-mist.png',3,1.15)
 opkeys(haze,[(1,0.85),(F(0.6),0.55),(F(1.8),0.0)]); vis(haze,1,F(1.9))
@@ -282,8 +282,8 @@ vis(wl,D1-6,D1+11)
 E0=D1+2
 wk=img('E_walk','10-boy-walking.png',10,1.1)
 vis(wk,E0,None)
-ease(wk,'location',[(E0,(0.35,0,-10)),(END,(0.0,0.05,-10))],'LINEAR')
-ease(wk,'scale',[(E0,(1.12,1.12,1)),(END,(1.05,1.05,1))],'LINEAR')
+ease(wk,'location',[(E0,(2.5,0.5,-10)),(END,(2.05,0.55,-10))],'LINEAR')
+ease(wk,'scale',[(E0,(1.36,1.36,1)),(END,(1.3,1.3,1))],'LINEAR')
 tape_line('T_age',['15','YEARS','OLD'],0.16,0.55,[F(9.68),F(9.85),F(10.0)],None,cols=[GOLD,WHITE,WHITE])
 
 # =================== AUDIO ===================
@@ -319,7 +319,7 @@ sc.render.ffmpeg.format='MPEG4'; sc.render.ffmpeg.codec='H264'
 sc.render.ffmpeg.constant_rate_factor='HIGH'; sc.render.ffmpeg.ffmpeg_preset='GOOD'
 sc.render.ffmpeg.audio_codec='AAC'; sc.render.ffmpeg.audio_bitrate=256; sc.render.ffmpeg.audio_mixrate=48000
 os.makedirs(os.path.join(S,'renders'),exist_ok=True)
-sc.render.filepath=os.path.join(S,'renders','S005-chunk1-v1.mp4')
+sc.render.filepath=os.path.join(S,'renders','S005-chunk1-v2.mp4')
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(S,'S005_part1.blend'))
 if RENDER:
     import subprocess
