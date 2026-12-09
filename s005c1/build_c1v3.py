@@ -331,31 +331,33 @@ if MODE == 'stills':
         sc.frame_set(T(s))
         sc.render.filepath = os.path.join(sd, 's%04.1f.jpg' % s)
         bpy.ops.render.render(write_still=True, scene=sc.name)
-elif MODE == 'anim':
+elif MODE in ('anim', 'asm'):
+  if MODE == 'anim':
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'
     sc.render.filepath = os.path.join(FR, 'f_')
     bpy.ops.render.render(animation=True, scene=sc.name)
-    # assemble with voice + music
-    asm = bpy.data.scenes.new('C1v3_asm')
-    asm.render.resolution_x, asm.render.resolution_y = 1080, 1920
-    asm.render.fps = FPS; asm.frame_start = 1; asm.frame_end = END
-    asm.view_settings.view_transform = 'Standard'
-    se = asm.sequence_editor_create()
-    strips = getattr(se, 'strips', None) or se.sequences
-    files = sorted(f for f in os.listdir(FR) if f.endswith('.png'))
-    im = strips.new_image('frames', os.path.join(FR, files[0]), 1, 1)
-    for f in files[1:]:
-        im.elements.append(f)
-    v = strips.new_sound('voice', VOICE, 2, 1)
-    v.frame_final_end = END + 1
-    mu = strips.new_sound('music', MUSIC, 3, 1)
-    mu.volume = 0.28; mu.frame_final_end = END + 1
-    asm.render.image_settings.file_format = 'FFMPEG'
-    asm.render.ffmpeg.format = 'MPEG4'; asm.render.ffmpeg.codec = 'H264'
-    asm.render.ffmpeg.constant_rate_factor = 'PERC_LOSSLESS'
-    asm.render.ffmpeg.audio_codec = 'AAC'; asm.render.ffmpeg.audio_bitrate = 256
-    os.makedirs(OUTDIR, exist_ok=True)
-    asm.render.filepath = os.path.join(OUTDIR, 'S005-chunk1-v3.mp4')
-    bpy.ops.render.render(animation=True, scene=asm.name)
+  if True:
+      # assemble with voice + music
+      asm = bpy.data.scenes.new('C1v3_asm')
+      asm.render.resolution_x, asm.render.resolution_y = 1080, 1920
+      asm.render.fps = FPS; asm.frame_start = 1; asm.frame_end = END
+      asm.view_settings.view_transform = 'Standard'
+      se = asm.sequence_editor_create()
+      strips = se.strips
+      files = sorted(f for f in os.listdir(FR) if f.endswith('.png'))
+      im = strips.new_image('frames', os.path.join(FR, files[0]), 1, 1)
+      for f in files[1:]:
+          im.elements.append(f)
+      v = strips.new_sound('voice', VOICE, 2, 1)
+      v.frame_final_end = END + 1
+      mu = strips.new_sound('music', MUSIC, 3, 1)
+      mu.volume = 0.28; mu.frame_final_end = END + 1
+      asm.render.image_settings.file_format = 'FFMPEG'
+      asm.render.ffmpeg.format = 'MPEG4'; asm.render.ffmpeg.codec = 'H264'
+      asm.render.ffmpeg.constant_rate_factor = 'PERC_LOSSLESS'
+      asm.render.ffmpeg.audio_codec = 'AAC'; asm.render.ffmpeg.audio_bitrate = 256
+      os.makedirs(OUTDIR, exist_ok=True)
+      asm.render.filepath = os.path.join(OUTDIR, 'S005-chunk1-v3.mp4')
+      bpy.ops.render.render(animation=True, scene=asm.name)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'S005_part1_v3.blend'))
