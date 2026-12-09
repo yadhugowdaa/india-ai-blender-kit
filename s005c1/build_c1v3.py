@@ -162,7 +162,15 @@ def vis(ob, frames_on):
     for s, e in frames_on:
         ob.hide_render = False; ob.keyframe_insert('hide_render', frame=s)
         ob.hide_render = True; ob.keyframe_insert('hide_render', frame=e + 1)
-    set_interp(ob, 'CONSTANT', False)
+    ad = ob.animation_data
+    try:
+        fcs = ad.action.fcurves
+    except Exception:
+        fcs = [fc for l in ad.action.layers for s_ in l.strips for cb in s_.channelbags for fc in cb.fcurves]
+    for fc in fcs:
+        if fc.data_path == 'hide_render':
+            for k in fc.keyframe_points:
+                k.interpolation = 'CONSTANT'
 
 # ---------------- cameras ----------------
 def camera(name):
