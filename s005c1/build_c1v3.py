@@ -211,7 +211,7 @@ treeB, _ = iplane('B_tree', '08-tree.png', 10.5, (0, 14.5, ZB + 0.6))
 nightB, _ = iplane('B_tree_night', '10-tree-night-g.png', 10.5, (0, 14.5, ZB + 0.6))
 boyS, _ = iplane('B_boy', '09-boy-seated.png', 2.9, (0.05, 13.0, ZB - 0.7))
 boyK, _ = iplane('B_boyK', '11-boy-kneel-g.png', 2.9, (0.05, 13.0, ZB - 0.75))
-glow, mGlow = iplane('B_glow', 'glow.png', 3.4, (0.05, 12.9, ZB + 0.75), mode='add', strength=1.6)
+glow, mGlow = iplane('B_glow', 'glow.png', 4.2, (0.05, 13.25, ZB + 0.95), mode='add', strength=2.0)
 polL, _ = iplane('B_polL', '12-police-torch-g.png', 3.9, (-2.3, 11.6, ZB - 0.35))
 polR, _ = iplane('B_polR', '13-police-belt-g.png', 3.9, (2.35, 11.4, ZB - 0.4))
 SW = T(4.58)   # the swap, hidden under the flash
@@ -224,12 +224,12 @@ for ob, x0, x1 in [(polL, -5.2, -2.0), (polR, 5.3, 2.05)]:
     ob.location.x = x1; ob.keyframe_insert('location', index=0, frame=T(5.05))
 
 # torch beam sweep + white flash (camera children)
-beam, mBeam = iplane('X_beam', 'beam.png', 1.5, (0.75, 0.75, -1.0), mode='add', strength=2.2,
+beam, mBeam = iplane('X_beam', 'beam.png', 1.1, (0.42, 0.62, -1.0), mode='add', strength=1.8,
                      cam_space=True, parent=CAB, pivot=(0.5, 1.0))
 opacity(mBeam, 1, 0.0); opacity(mBeam, T(3.85), 0.0); opacity(mBeam, T(4.2), 1.4); opacity(mBeam, T(4.5), 2.5)
 opacity(mBeam, T(4.75), 0.0)
-beam.rotation_euler = (0, 0, math.radians(-55)); beam.keyframe_insert('rotation_euler', index=2, frame=T(3.85))
-beam.rotation_euler = (0, 0, math.radians(25)); beam.keyframe_insert('rotation_euler', index=2, frame=T(4.55))
+beam.rotation_euler = (0, 0, math.radians(-75)); beam.keyframe_insert('rotation_euler', index=2, frame=T(3.85))
+beam.rotation_euler = (0, 0, math.radians(30)); beam.keyframe_insert('rotation_euler', index=2, frame=T(4.55))
 flash, mFlash = plane('X_flash', 2, 3, make_mat('M_flash', None, 'over', color=(1, 0.97, 0.92), grain=0),
                       (0, 0, -0.3), cam_space=True, parent=CAB), None
 flash = flash[0] if isinstance(flash, tuple) else flash
@@ -294,7 +294,7 @@ cdAB.dof.keyframe_insert('focus_distance', frame=T(1.6))
 cdAB.dof.focus_distance = 12.0; cdAB.dof.keyframe_insert('focus_distance', frame=T(2.3))
 cdAB.dof.focus_distance = 10.2; cdAB.dof.keyframe_insert('focus_distance', frame=T(5.35))
 cdAB.dof.focus_distance = 1.0; cdAB.dof.keyframe_insert('focus_distance', frame=T(5.8))
-cdC.dof.focus_distance = 1.0; cdC.dof.keyframe_insert('focus_distance', frame=T(7.2))
+cdC.dof.focus_distance = 1.0; cdC.dof.keyframe_insert('focus_distance', frame=T(7.45))
 cdC.dof.focus_distance = 16.0; cdC.dof.keyframe_insert('focus_distance', frame=T(7.75))
 
 # camera switching
