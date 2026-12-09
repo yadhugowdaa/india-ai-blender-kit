@@ -353,6 +353,10 @@ elif MODE in ('anim', 'asm'):
       v.frame_final_end = END + 1
       mu = strips.new_sound('music', MUSIC, 3, 1)
       mu.volume = 0.28; mu.frame_final_end = END + 1
+      try:
+          asm.render.image_settings.media_type = 'VIDEO'
+      except Exception:
+          pass
       asm.render.image_settings.file_format = 'FFMPEG'
       asm.render.ffmpeg.format = 'MPEG4'; asm.render.ffmpeg.codec = 'H264'
       asm.render.ffmpeg.constant_rate_factor = 'PERC_LOSSLESS'
