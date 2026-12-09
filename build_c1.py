@@ -283,7 +283,7 @@ tape_line('T_age',['15','YEARS','OLD'],0.16,0.55,[F(9.68),F(9.85),F(10.0)],None,
 
 # =================== AUDIO ===================
 se=sc.sequence_editor_create()
-coll=getattr(se,'strips',None) or se.sequences
+coll=se.strips if hasattr(se,'strips') else se.sequences
 def snd(name,path,frame,vol,ch):
     s=coll.new_sound(name,path,ch,frame); s.volume=vol; return s
 v=snd('voice',os.path.join(AUD,'voice-take1.mp3'),1,1.0,1)
