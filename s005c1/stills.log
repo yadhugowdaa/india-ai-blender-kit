@@ -1,0 +1,22 @@
+00:00.031  color_management | Using config from OCIO: "C:\Program Files\Blender Foundation\Blender 5.3\5.3\datafiles\colormanagement\config.ocio"
+00:04.828  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+00:10.875  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s00.2.jpg'
+00:11.062  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s01.2.jpg'
+00:11.234  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s02.0.jpg'
+00:11.375  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s02.9.jpg'
+00:11.515  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s04.2.jpg'
+00:11.859  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s04.6.jpg'
+00:14.375  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s05.3.jpg'
+00:14.578  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s05.8.jpg'
+00:14.734  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s06.5.jpg'
+00:14.906  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s07.5.jpg'
+00:15.062  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s08.4.jpg'
+00:15.219  render           | Saved: 'C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\stills\s09.5.jpg'
+Info: Saved as "S005_part1_v3.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit
+C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\build_c1v3.py:38: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w = bpy.data.worlds.new('W'); w.use_nodes = True
+C:\Users\Yadhu Gowda\OneDrive\Desktop\Sokratesgonemad\S005 buddha boy\c1new\s005c1\build_c1v3.py:72: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new(name); m.use_nodes = True
