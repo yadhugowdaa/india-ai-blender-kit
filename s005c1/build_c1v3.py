@@ -179,7 +179,7 @@ CC, cdC = camera('CamC')
 iplane('A_clearing', '04-clearing.png', 18.0, (0, 26, 2.0))
 iplane('A_crowd', '05-crowd.png', 12.5, (0, 11, -1.9))
 iplane('A_heads', '06-heads.png', 2.5, (0.35, 3.4, -1.75))
-lamps, mLamps = iplane('A_lamps', '07-lamps.png', 3.4, (-0.55, 4.6, -0.55), mode='add', strength=1.0)
+lamps, mLamps = iplane('A_lamps', '07-lamps.png', 2.6, (-0.85, 4.6, -1.25), mode='add', strength=1.0)
 
 # camera A -> crane -> B
 t = CAB
@@ -211,7 +211,7 @@ treeB, _ = iplane('B_tree', '08-tree.png', 10.5, (0, 14.5, ZB + 0.6))
 nightB, _ = iplane('B_tree_night', '10-tree-night-g.png', 10.5, (0, 14.5, ZB + 0.6))
 boyS, _ = iplane('B_boy', '09-boy-seated.png', 2.9, (0.05, 13.0, ZB - 0.7))
 boyK, _ = iplane('B_boyK', '11-boy-kneel-g.png', 2.9, (0.05, 13.0, ZB - 0.75))
-glow, mGlow = iplane('B_glow', 'glow.png', 3.0, (0.05, 13.15, ZB + 0.15), mode='add', strength=1.0)
+glow, mGlow = iplane('B_glow', 'glow.png', 3.4, (0.05, 12.9, ZB + 0.75), mode='add', strength=1.6)
 polL, _ = iplane('B_polL', '12-police-torch-g.png', 3.9, (-2.3, 11.6, ZB - 0.35))
 polR, _ = iplane('B_polR', '13-police-belt-g.png', 3.9, (2.35, 11.4, ZB - 0.4))
 SW = T(4.58)   # the swap, hidden under the flash
@@ -219,12 +219,12 @@ vis(treeB, [(1, SW - 1)]); vis(boyS, [(1, SW - 1)]); vis(glow, [(1, SW - 1)])
 vis(nightB, [(SW, END)]); vis(boyK, [(SW, END)]); vis(polL, [(SW, END)]); vis(polR, [(SW, END)])
 opacity(mGlow, 1, 0.0); opacity(mGlow, T(2.55), 0.0); opacity(mGlow, T(2.85), 1.3)
 opacity(mGlow, T(3.4), 0.55); opacity(mGlow, T(3.9), 0.45)
-for ob, x0, x1 in [(polL, -5.2, -2.3), (polR, 5.3, 2.35)]:
+for ob, x0, x1 in [(polL, -5.2, -2.0), (polR, 5.3, 2.05)]:
     ob.location.x = x0; ob.keyframe_insert('location', index=0, frame=SW)
     ob.location.x = x1; ob.keyframe_insert('location', index=0, frame=T(5.05))
 
 # torch beam sweep + white flash (camera children)
-beam, mBeam = iplane('X_beam', 'beam.png', 0.9, (0.55, 0.62, -1.0), mode='add', strength=1.0,
+beam, mBeam = iplane('X_beam', 'beam.png', 1.5, (0.75, 0.75, -1.0), mode='add', strength=2.2,
                      cam_space=True, parent=CAB, pivot=(0.5, 1.0))
 opacity(mBeam, 1, 0.0); opacity(mBeam, T(3.85), 0.0); opacity(mBeam, T(4.2), 1.4); opacity(mBeam, T(4.5), 2.5)
 opacity(mBeam, T(4.75), 0.0)
@@ -246,7 +246,7 @@ def paper_rig(cam, name):
         tc.font = bpy.data.fonts.load(fp, check_existing=True)
     tc.body = '2005'; tc.align_x = 'CENTER'; tc.align_y = 'CENTER'; tc.size = 0.2
     tx = bpy.data.objects.new(name + '_2005', tc); coll.objects.link(tx)
-    tc.materials.append(make_mat('M_' + name + '_ink', None, 'over', color=(0.05, 0.045, 0.04), grain=0.25))
+    tc.materials.append(make_mat('M_' + name + '_ink', None, 'over', color=(0.012, 0.011, 0.01), grain=0.25))
     tx.parent = pp; tx.location = (0, -0.25, 0.002)
     return pp, tx
 
@@ -276,8 +276,8 @@ opacity(mS, fs, 0.55); opacity(mS, fs + 2, 0.55)
 # ===== STAGE C: the jungle (z = 60) =====
 ZC = 60.0
 iplane('C_jungle', '15-jungle.png', 24.0, (0, 32, ZC + 2.5))
-iplane('C_trees', '16-trees.png', 11.0, (0.4, 16.5, ZC - 1.5))
-iplane('C_leaves', '17-leaves.png', 4.6, (0, 5.2, ZC - 0.2))
+iplane('C_trees', '16-trees.png', 12.5, (0.4, 16.5, ZC + 0.2))
+iplane('C_leaves', '17-leaves.png', 3.3, (0, 5.6, ZC + 0.1))
 t = CC
 key(t, 'location', T(5.97), (0, -0.5, ZC + 0.6))
 key(t, 'rotation_euler', T(5.97), (math.radians(90), 0, 0))
@@ -292,7 +292,10 @@ for cd, foc in [(cdAB, 11.0), (cdC, 16.0)]:
     cd.dof.use_dof = True; cd.dof.focus_distance = foc; cd.dof.aperture_fstop = 1.6
 cdAB.dof.keyframe_insert('focus_distance', frame=T(1.6))
 cdAB.dof.focus_distance = 12.0; cdAB.dof.keyframe_insert('focus_distance', frame=T(2.3))
-cdAB.dof.focus_distance = 10.2; cdAB.dof.keyframe_insert('focus_distance', frame=T(5.9))
+cdAB.dof.focus_distance = 10.2; cdAB.dof.keyframe_insert('focus_distance', frame=T(5.35))
+cdAB.dof.focus_distance = 1.0; cdAB.dof.keyframe_insert('focus_distance', frame=T(5.8))
+cdC.dof.focus_distance = 1.0; cdC.dof.keyframe_insert('focus_distance', frame=T(7.2))
+cdC.dof.focus_distance = 16.0; cdC.dof.keyframe_insert('focus_distance', frame=T(7.75))
 
 # camera switching
 sc.camera = CAB
