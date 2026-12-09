@@ -307,6 +307,8 @@ for name,fn,t,vol in [('sfx_stamp','stamp-slam-heavy-1s.mp3',4.62,2.0),
     snd(name,os.path.join(SFX,fn),F(t),vol,3+SFXN[0]); SFXN[0]+=1
 
 # =================== OUTPUT ===================
+try: sc.render.image_settings.media_type='VIDEO'
+except Exception: pass
 sc.render.image_settings.file_format='FFMPEG'
 sc.render.ffmpeg.format='MPEG4'; sc.render.ffmpeg.codec='H264'
 sc.render.ffmpeg.constant_rate_factor='HIGH'; sc.render.ffmpeg.ffmpeg_preset='GOOD'
