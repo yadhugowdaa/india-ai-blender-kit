@@ -8,6 +8,7 @@ AUD=os.path.join(S,'audio')
 SFX=os.path.join(ROOT,'sfx-library')
 FONT=os.path.join(ROOT,'S001 brain vs AI','fonts','Anton-Regular.ttf')
 FPS=30
+RENDER=globals().get('RENDER',False)
 def F(t): return int(round(t*FPS))+1
 END=F(10.45)
 
@@ -136,6 +137,9 @@ def img(name, file, depth, hfrac=1.08, x=0, y=0, folder=IMG, **kw):
     ar=im.size[0]/im.size[1]; h=depth*hfrac; w=h*ar
     return plane(name,w,h,mat_img('M_'+name,p,**kw),(x,y,-depth))
 
+def mix_dim(obj,k):
+    nt=obj.active_material.node_tree; em=[n for n in nt.nodes if n.type=='EMISSION'][0]
+    em.inputs['Strength'].default_value=k
 def opkeys(obj, pts, interp='BEZIER'):
     n=obj.active_material.node_tree.nodes['OP']
     for fr,v in pts:
@@ -145,7 +149,7 @@ def opkeys(obj, pts, interp='BEZIER'):
         for k in fc.keyframe_points: k.interpolation=interp
 
 font=bpy.data.fonts.load(FONT,check_existing=True)
-WHITE=(1,1,1,1); GOLD=(1.0,0.70,0.08,1); INK=(0.04,0.035,0.03,1); RED=(0.85,0.06,0.04,1)
+WHITE=(1,1,1,1); GOLD=(1.0,0.70,0.08,1); INK=(0.015,0.012,0.01,1); RED=(0.85,0.06,0.04,1)
 def solid(name,col): return mat_img(name,None,color=col)
 def txt(name, body, size, col, depth=2.0, x=0, y=0, shear=0.18):
     cu=bpy.data.curves.new(name,'FONT'); cu.body=body; cu.font=font; cu.size=size; cu.shear=shear
@@ -185,12 +189,13 @@ def flash(fr, col=(1,1,1,1), n=2):
 A0,A1=1,F(3.52)
 mist=img('A_mist','02-jungle-mist.png',14,1.12)
 hero=img('A_hero','03-boy-fig-tree-hero.png',10,1.16,feather_top=0.22)
-pil=img('A_pilgrims','04-pilgrims-kneeling-cutout.png',5,0.62)
+pil=img('A_pilgrims','04-pilgrims-kneeling-cutout.png',5,0.46)
+mix_dim(pil,0.62)
 for o in (mist,hero,pil): vis(o,A0,A1)
 ease(mist,'location',[(1,(0,0.9,-14)),(A1,(0,1.6,-14))],'LINEAR')
 ease(hero,'location',[(1,(0,-6.2,-10)),(F(1.5),(0,-0.25,-10)),(A1,(0,0.1,-10))])
 ease(hero,'scale',[(1,(1,1,1)),(A1,(1.07,1.07,1))],'LINEAR')
-ease(pil,'location',[(F(0.7),(0,-4.2,-5)),(F(1.8),(0.05,-1.62,-5)),(A1,(-0.08,-1.55,-5))])
+ease(pil,'location',[(F(0.7),(0,-4.0,-5)),(F(1.8),(0.05,-1.95,-5)),(A1,(-0.08,-1.9,-5))])
 ease(pil,'scale',[(F(0.7),(1,1,1)),(A1,(1.05,1.05,1))],'LINEAR')
 haze=img('A_haze','02-jungle-mist.png',3,1.15)
 opkeys(haze,[(1,0.85),(F(0.6),0.55),(F(1.8),0.0)]); vis(haze,1,F(1.9))
@@ -217,9 +222,9 @@ for side,col,ph in ((-1,(1,0.05,0.05,1),0),(1,(0.1,0.25,1,1),1)):
     opkeys(L,pts,'LINEAR'); vis(L,B0,B1+1)
 # ARRESTED stamp
 st=bpy.data.objects.new('B_stamp',None); sc.collection.objects.link(st); st.location=(0,-0.45,-2); st.rotation_euler=(0,0,math.radians(-9))
-stt=txt('B_stamp_t','ARRESTED',0.2,RED,2,shear=0.0); stt.parent=st; stt.location=(0,0,0.003)
+stt=txt('B_stamp_t','ARRESTED',0.27,(1,0.07,0.04,1),2,shear=0.0); stt.parent=st; stt.location=(0,0,0.003)
 sw=width_of(stt)
-for i,(ww,hh,yy) in enumerate([(sw+0.12,0.022,0.175),(sw+0.12,0.022,-0.175)]):
+for i,(ww,hh,yy) in enumerate([(sw+0.14,0.03,0.22),(sw+0.14,0.03,-0.22)]):
     b=plane(f'B_stamp_b{i}',ww,hh,solid(f'M_sb{i}',RED),(0,yy,0),parent=st); vis(b,F(4.64),B1+1)
 vis(stt,F(4.64),B1+1)
 ease(st,'scale',[(F(4.64),(2.4,2.4,1)),(F(4.64)+3,(0.95,0.95,1)),(F(4.64)+5,(1,1,1))])
@@ -255,13 +260,13 @@ for i,(fn,side,yy,f0) in enumerate(leafs):
     ease(o,'location',[(f0,(side*0.5,yy,-9)),(f0+26,(side*1.9,yy*1.6,-1.3))],'LINEAR')
     ease(o,'rotation_euler',[(f0,(0,0,math.radians(side*20))),(f0+26,(0,0,math.radians(side*55)))],'LINEAR')
     vis(o,f0,f0+27)
-mp=img('D_map','09-map-card-cutout.png',3.2,0.48)
+mp=img('D_map','09-map-card-cutout.png',3.2,0.3)
 mp.location=(0,-0.15,-3.2); mp.rotation_euler=(0,0,math.radians(-5))
 vis(mp,F(8.30),D1+8)
 ease(mp,'scale',[(F(8.30),(0.1,0.1,1)),(F(8.30)+5,(1.08,1.08,1)),(F(8.30)+8,(1,1,1)),(D1+8,(1.06,1.06,1))])
 # red pin on southern Nepal (map local coords: card is ~2.3 x 1.54)
-pin=plane('D_pin',0.13,0.13,mat_img('M_pin',None,color=RED,feather_all=0.12),(0.12,-0.36,0.01)); pin.parent=mp
-ring=plane('D_ring',0.13,0.13,mat_img('M_ring',None,color=RED,feather_all=0.06,add=True),(0.12,-0.36,0.008)); ring.parent=mp
+pin=plane('D_pin',0.085,0.085,mat_img('M_pin',None,color=RED,feather_all=0.12),(0.07,-0.22,0.01)); pin.parent=mp
+ring=plane('D_ring',0.085,0.085,mat_img('M_ring',None,color=RED,feather_all=0.06,add=True),(0.07,-0.22,0.008)); ring.parent=mp
 vis(pin,F(8.56),D1+8); vis(ring,F(8.56),D1+8)
 ease(pin,'scale',[(F(8.56),(3,3,1)),(F(8.56)+4,(1,1,1))])
 ease(ring,'scale',[(F(8.56),(1,1,1)),(F(8.56)+18,(5,5,1))],'LINEAR'); opkeys(ring,[(F(8.56),0.9),(F(8.56)+18,0.0)],'LINEAR')
@@ -316,4 +321,7 @@ sc.render.ffmpeg.audio_codec='AAC'; sc.render.ffmpeg.audio_bitrate=256; sc.rende
 os.makedirs(os.path.join(S,'renders'),exist_ok=True)
 sc.render.filepath=os.path.join(S,'renders','S005-chunk1-v1.mp4')
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(S,'S005_part1.blend'))
+if RENDER:
+    import subprocess
+    subprocess.Popen([bpy.app.binary_path,'-b',os.path.join(S,'S005_part1.blend'),'-a'],stdout=open(os.path.join(S,'render.log'),'w'),stderr=subprocess.STDOUT)
 result={'end':END,'objs':len(bpy.data.objects)}
