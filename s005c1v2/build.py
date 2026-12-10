@@ -18,6 +18,20 @@ sc.render.fps = FPS; sc.frame_start, sc.frame_end = 1, END
 sc.view_settings.view_transform = 'Standard'
 try: sc.eevee.taa_render_samples = 16
 except Exception: pass
+# FINAL QUALITY: Cycles on the laptop GPU (OptiX), real motion blur + DOF. C1_CYCLES=1 = quick CPU check in the cloud.
+sc.render.engine = 'CYCLES'
+if os.environ.get('C1_CYCLES'):
+    sc.cycles.samples = 8; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = False
+else:
+    try:
+        pr = bpy.context.preferences.addons['cycles'].preferences
+        pr.compute_device_type = 'OPTIX'; pr.get_devices()
+        for d in pr.devices: d.use = (d.type == 'OPTIX')
+        sc.cycles.device = 'GPU'
+    except Exception as e: print('GPU setup failed', e)
+    sc.cycles.samples = int(os.environ.get('C1_SPP', '128')); sc.cycles.use_denoising = True
+    sc.cycles.denoiser = 'OPTIX' if sc.cycles.device == 'GPU' else 'OPENIMAGEDENOISE'
+sc.cycles.max_bounces = 2; sc.render.film_transparent = False
 sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.6
 w = bpy.data.worlds.new('W'); w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (0, 0, 0, 1); sc.world = w
@@ -131,19 +145,26 @@ def K(cam, cd, f, loc, roll=0, tilt=0, foc=None):
 
 # ===================== STAGE A + B (z = 0): crowd, dive, the boy =====================
 CA, cdA = camera('CamA')
-ip('clearing', '02.png', 30.0, (0, 42, 7.0))
+ip('clearing', '02.png', 34.0, (0, 42, 5.0))
 farC, _ = ip('farcrowd', '03.png', 22.0, (0, 24, -3.6))
 nearC, _ = ip('nearcrowd', '04.png', 8.4, (0, 9.5, -2.7))
 hands, _ = ip('hands', '05.png', 3.4, (0, 3.6, -1.25))
-openL, _ = ip('openhands', '01.png', 1.5, (0.05, 0.75, -0.05))
-tree, mTree = ip('tree', '06.png', 1.56, (0, 13.0, 0.0), grain=0.06)
+openL, _ = ip('openhands', '01.png', 0.75, (0.05, 0.75, -0.05))
+# tree card 1.4x bigger and 0.6 further back (same look from the boy shots, but no card edges right after the crowd break-through)
+SW = 1.4; TW, TH, TYY = 1.56 * SW, 2.772 * SW, 13.6
+tree, mTree = ip('tree', '06.png', TW, (0, TYY, 0.0), grain=0.06)
+# mirrored ground strip under the card (continues the sand, never shows world black)
+from PIL import Image as _I
+_g = _I.open(A('06.png')).convert('RGB'); _w, _h = _g.size
+_g.crop((0, int(_h * .8), _w, _h)).transpose(_I.FLIP_TOP_BOTTOM).save(A('06-ground.png'))
+grd, mGrd = ip('ground', '06-ground.png', TW, (0, TYY + .002, -TH / 2 - TW * (_h * .2 / _w) / 2 + .002), grain=0.06)
 # strip on the boy's chest (boy face ~ (0.515, 0.502) of image 06; chest ~0.575)
-TX, TZ = (0.515 - .5) * 1.56, (.5 - .575) * 2.772
-stripN, mSN = ip('stripN', 'strip_next.png', 0.42, (TX, 12.97, TZ))
-glow, mG = ip('glow', 'glow.png', 0.55, (TX, 12.985, (.5 - .50) * 2.772 + 0.02), mode='add', strength=1.6, grain=0)
-vis(tree, [(30, 138)]); vis(glow, [(80, 138)]); vis(stripN, [(80, 138)])
-op(mTree, 1, 0); op(mTree, 38, 0); op(mTree, 50, 1)
-op(mG, 80, 0); op(mG, 83, 1.4); op(mG, 95, 0.55); op(mG, 138, 0.5)
+TX, TZ = (0.515 - .5) * TW, (.5 - .62) * TH  # strip sits on the chest, face clear
+stripN, mSN = ip('stripN', 'strip_next.png', 0.42 * SW, (TX, TYY - .03, TZ))
+glow, mG = ip('glow', 'glow.png', 0.42, (0.036, TYY - .015, 0.085), mode='add', strength=1.0, grain=0)  # halo ABOVE the head, face stays clear
+vis(tree, [(51, 138)]); vis(grd, [(51, 138)]); vis(glow, []); vis(stripN, [(80, 138)])
+for _m in (mTree, mGrd): op(_m, 51, 0); op(_m, 52, .15); op(_m, 54, 1)  # swap hidden inside the focus-blur spike f50-54
+op(mG, 80, 0); op(mG, 83, 1.0); op(mG, 95, 0.4); op(mG, 138, 0.35)
 # strip slap: scale 1.3 -> 1.0 -> .97 -> 1.0, rot 30 deg -> 0 (on 2s)
 for f, s, r, dx in [(80, 1.35, 28, .35), (82, 1.05, 6, .03), (84, .96, -2, 0), (86, 1.0, 0, 0)]:
     stripN.scale = (s, s, s); stripN.keyframe_insert('scale', frame=f)
@@ -153,32 +174,36 @@ interp(stripN, 'CONSTANT')
 # opening layer sinks out of frame while the camera pulls back
 kloc(openL, 1, z=-0.05); kloc(openL, 27, z=-1.6)
 # police: boots + light sweep (beat 3)
-boots, _ = ip('boots', '08.png', 1.1, (-1.4, 11.2, -0.55))
-kloc(boots, 103, x=-1.6); kloc(boots, 125, x=-0.55); kloc(boots, 138, x=-0.45)
+boots, _ = ip('boots', '08.png', 0.4, (-0.6, 12.3, -0.36))
+kloc(boots, 103, x=-0.55, z=-0.38); kloc(boots, 111, x=-0.32, z=-0.35); kloc(boots, 119, x=-0.12, z=-0.38); kloc(boots, 127, x=0.04, z=-0.36); kloc(boots, 138, x=0.10, z=-0.36)
 vis(boots, [(100, 138)])
-red, mR = ip('red', 'glow-red.png', 2.4, (-0.9, 12.5, 0.2), mode='add', strength=1.3, grain=0)
-blu, mB = ip('blue', 'glow-blue.png', 2.4, (0.9, 12.5, 0.2), mode='add', strength=1.3, grain=0)
+red, mR = ip('red', 'glow-red.png', 1.3, (-0.45, 12.7, 0.05), mode='add', strength=1.3, grain=0)
+blu, mB = ip('blue', 'glow-blue.png', 1.3, (0.45, 12.7, 0.05), mode='add', strength=1.3, grain=0)
 for m in (mR, mB): op(m, 1, 0); op(m, 102, 0)
 for i, f in enumerate(range(104, 176, 7)):
     op(mR, f, 1.0 if i % 2 == 0 else .25); op(mB, f, .25 if i % 2 == 0 else 1.0)
-kloc(red, 102, x=-1.5); kloc(red, 175, x=-0.5)
+kloc(red, 102, x=-0.7); kloc(red, 175, x=-0.3)
 # J2 swap at f139: arrest image (stand-in until prompt 16 arrives), B&W, strip ARRESTED
 ARREST = 'arrest.png' if os.path.exists(A('arrest.png')) else 'real-stand-in-arrest.png'
-arr, mArr = ip('arrest', ARREST, 2.6, (TX - 0.10, 12.96, TZ + 0.32), sat=0.0, grain=0.12)
-stripA, _ = ip('stripA', 'strip_arrested.png', 0.42, (TX, 12.95, TZ))
+# arrest face lined up with the boy's face (06 face at u.523 v.509; arrest crop face at u.5 v.524, same face height)
+arr, mArr = ip('arrest', ARREST, 1.25 * SW, (0.036 * SW, TYY - .04, 0.028 * SW), sat=0.0, grain=0.12)
+stripA, _ = ip('stripA', 'strip_arrested.png', 0.42 * SW, (TX, TYY - .05, TZ))
 vis(arr, [(139, 180)]); vis(stripA, [(139, 180)])
 vis(red, [(100, 180)]); vis(blu, [(100, 180)])
 # camera A path
-K(CA, cdA, 1, (-0.18, 0.25, 0.02), roll=-12, foc=0.5)
+K(CA, cdA, 1, (-0.1, -0.05, -0.1), roll=-8, foc=0.8)
 K(CA, cdA, 27, (0.0, -1.6, 0.25), roll=0, foc=12.0)
 K(CA, cdA, 31, (0.0, -1.5, 0.25), foc=12.0)
 K(CA, cdA, 45, (0.0, 3.4, -0.05), foc=8.0)
-K(CA, cdA, 57, (TX * .5, 10.6, -0.02), roll=4, foc=2.4)
-K(CA, cdA, 69, (TX * .5, 10.7, -0.03), roll=0, foc=2.3)
-K(CA, cdA, 101, (TX, 11.45, -0.06), foc=1.55)
-K(CA, cdA, 137, (TX, 11.55, -0.06), foc=1.45)
-K(CA, cdA, 140, (TX, 11.75, -0.06), foc=1.25)
-K(CA, cdA, 176, (TX, 11.85, -0.06), foc=1.15)
+K(CA, cdA, 50, (0.0, 8.2, -0.2), foc=0.35)
+K(CA, cdA, 53, (TX * .2, 9.6, -0.3), foc=0.3)
+K(CA, cdA, 55, (TX * .3, 9.95, -0.3), foc=3.6)
+K(CA, cdA, 57, (TX * .5, 10.240, -0.02), roll=4, foc=3.36)
+K(CA, cdA, 69, (TX * .5, 10.380, -0.03), roll=0, foc=3.22)
+K(CA, cdA, 101, (TX, 11.430, -0.06), foc=2.17)
+K(CA, cdA, 137, (TX, 11.570, -0.06), foc=2.03)
+K(CA, cdA, 140, (TX, 11.850, -0.06), foc=1.75)
+K(CA, cdA, 176, (TX, 11.990, -0.06), foc=1.61)
 # handheld shake 102-176
 for f in range(102, 177, 4):
     j = ((f * 7919) % 13 - 6) / 6.0
@@ -204,8 +229,7 @@ vis(paperA, [(160, 177)]); vis(yA, [(160, 177)])
 # ===================== STAGE C (z = 100): paper, 2005, map, circle =====================
 ZC = 100.0
 CC, cdC = camera('CamC'); cdC.dof.focus_distance = 1.0; cdC.dof.aperture_fstop = 8
-for i in range(3):
-    ip('paperC%d' % i, '10.png', 0.78, (0, 1.0, ZC - i * 1.16))
+ip('paperC', '10.png', 1.8, (0, 1.0, ZC - 0.6))  # one big sheet: no seams/edges during the tilt
 yC = year_text('yC', None); yC.location = (0, 0.998, ZC - 0.22); yC.rotation_euler = (math.radians(90), 0, 0)
 # 2005 drifts up on the paper all the time (on 2s)
 for f in range(177, 240, 2):
@@ -236,7 +260,7 @@ for f in range(230, 254):
     t = min(max((f - 236) / 12, 0), 1); a = 2 * math.pi * t * 1.08 + 0.4
     hand.location = (CX + math.cos(a) * 0.0775, 0.985, CZ + math.sin(a) * 0.062); hand.keyframe_insert('location', frame=f)
 kloc(hand, 230, x=CX + .5, z=CZ - .3); kloc(hand, 258, x=CX + .45, z=CZ - .35)
-vis(hand, [(230, 258)])
+vis(hand, [(230, 258)]); vis(circ, [(236, 269)])
 # SOUTHERN NEPAL typed under the circle (letter by letter, on 2s)
 mono = r'C:\Windows\Fonts\courbd.ttf'
 word = 'SOUTHERN NEPAL'
@@ -266,13 +290,13 @@ else:
     for c in disc.users_collection: c.objects.unlink(disc)
     coll.objects.link(disc)
 disc.data.materials.append(disc_m); disc.rotation_euler = (math.radians(90), 0, 0)
-disc.location = (CX, 0.991, CZ)
+disc.location = (CX, 0.9885, CZ)
 for f, s in [(266, 0.001), (268, 0.07), (286, 0.9)]:
     disc.scale = (s * 1.2, s, 1); disc.keyframe_insert('scale', frame=f)
 vis(disc, [(266, END)])
 # leaves fly past the lens (camera children)
 lv, mLv = ip('leaves', '14.png', 1.0, (0, 0, -0.6), parent=CC, cam=True)
-for f, s in [(270, 0.4), (290, 2.4)]:
+for f, s in [(270, 0.25), (290, 1.6)]:
     lv.scale = (s, s, s); lv.keyframe_insert('scale', frame=f)
 op(mLv, 270, 0); op(mLv, 274, 1)
 vis(lv, [(270, END)])
@@ -301,7 +325,7 @@ else:
     try: sc.render.image_settings.media_type = 'VIDEO'
     except Exception: pass
     sc.render.image_settings.file_format = 'FFMPEG'
-    sc.render.ffmpeg.format = 'MPEG4'; sc.render.ffmpeg.codec = 'H264'; sc.render.ffmpeg.constant_rate_factor = 'HIGH'
+    sc.render.ffmpeg.format = 'MPEG4'; sc.render.ffmpeg.codec = 'H264'; sc.render.ffmpeg.constant_rate_factor = 'PERC_LOSSLESS'
     sc.render.ffmpeg.audio_codec = 'AAC'
     se = sc.sequence_editor_create(); se.strips.new_sound('voice', VOICE, 1, 1)
     sc.render.filepath = os.path.join(out, 'S005-c1v2-%03d-%03d.mp4' % (s0, s1))
