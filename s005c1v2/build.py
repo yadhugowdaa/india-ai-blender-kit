@@ -154,9 +154,7 @@ openL, _ = ip('openhands', '01.png', 0.75, (0.05, 0.75, -0.05))
 SW = 1.4; TW, TH, TYY = 1.56 * SW, 2.772 * SW, 13.6
 tree, mTree = ip('tree', '06.png', TW, (0, TYY, 0.0), grain=0.06)
 # mirrored ground strip under the card (continues the sand, never shows world black)
-from PIL import Image as _I
-_g = _I.open(A('06.png')).convert('RGB'); _w, _h = _g.size
-_g.crop((0, int(_h * .8), _w, _h)).transpose(_I.FLIP_TOP_BOTTOM).save(A('06-ground.png'))
+_w, _h = 941, 1672  # 06-ground.png = bottom 20% of 06.png flipped (made in prep, no PIL needed in Blender)
 grd, mGrd = ip('ground', '06-ground.png', TW, (0, TYY + .002, -TH / 2 - TW * (_h * .2 / _w) / 2 + .002), grain=0.06)
 # strip on the boy's chest (boy face ~ (0.515, 0.502) of image 06; chest ~0.575)
 TX, TZ = (0.515 - .5) * TW, (.5 - .62) * TH  # strip sits on the chest, face clear
