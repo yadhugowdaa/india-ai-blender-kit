@@ -135,8 +135,8 @@ st38=iplane('t_38k','t_38k.png',PX,PY0+PW+1.6,6.4,z=0.004,emit=0.4)
 strun=iplane('t_run','t_run.png',13.85,-9.55,1.15,z=0.004,emit=1.5)
 sttr=iplane('t_train','t_train.png',11.6,-9.55,0.95,z=0.004,emit=1.5)
 # Subbarao photo print + quote card (images 42/43 + his photo, composited into prints by prep; placeholders until then)
-for nm,f,x,y,w,r in [('photo','print_subbarao.png',PX-10.6,PY0+7.0,4.4,-4),('quote','card_quote.png',PX-7.2,PY0+6.9,7.4,2)]:
-    if os.path.exists(os.path.join(D,f)): iplane(nm,f,x,y,w,z=0.006,rough=0.6)
+for nm,f,x,y,w,r in [('photo','print_subbarao.png',5.2,-5.6,5.0,-3),('quote','card_quote.png',10.0,-9.6,5.4,2)]:
+    if os.path.exists(os.path.join(D,f)): iplane(nm,f,x,y,w,z=0.006,rough=0.6,emit=0.35,rot=r)
 # graph labels
 for nm,f,x,y,w in [('title','g_title.png',13.5,2.0,12.0),('st_in','st_in.png',PX,PY0+PW+1.0,3.6),('st_br','st_br.png',BX,PY0+1.0,3.6),
                     ('n43','n_43.png',PX,PY0+PW+3.0,2.6),('n14','n_14w.png',BX,PY0+14*U-1.3,2.4),('ol_in','ol_in.png',PX,PY0+14.0/2,4.3),
