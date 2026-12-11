@@ -84,7 +84,7 @@ S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Co
 if os.environ.get('GPU'):
     pr=bpy.context.preferences.addons['cycles'].preferences
     for dt in ('OPTIX','CUDA'):
-        try: pr.compute_device_type=dt; pr.get_devices(); [setattr(d,'use',True) for d in pr.devices]; S.cycles.device='GPU'; break
+        try: pr.compute_device_type=dt; pr.get_devices(); [setattr(d,'use',True) for d in pr.devices]; S.cycles.device='GPU'; S.cycles.denoiser='OPTIX' if dt=='OPTIX' else 'OPENIMAGEDENOISE'; break
         except Exception: pass
 if os.environ.get('SMALL'): R.resolution_percentage=40
 R.image_settings.file_format='JPEG'; R.image_settings.quality=94
