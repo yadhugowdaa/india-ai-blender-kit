@@ -42,6 +42,17 @@ def texmat(name,f,rough=0.7,emit=0.0,scale=None,proj='UV',nc=False):
     L.new(tx.outputs['Color'],bs.inputs['Base Color'])
     if emit: L.new(tx.outputs['Color'],bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value=emit
     return m
+def feather(m,e0=0.36,e1=0.5):
+    nt=m.node_tree; L=nt.links; bs=nt.nodes['Principled BSDF']; out=nt.nodes['Material Output']
+    tc=nd(nt,'ShaderNodeTexCoord'); sub=nd(nt,'ShaderNodeVectorMath'); sub.operation='SUBTRACT'; sub.inputs[1].default_value=(0.5,0.5,0)
+    ab=nd(nt,'ShaderNodeVectorMath'); ab.operation='ABSOLUTE'; sp=nd(nt,'ShaderNodeSeparateXYZ'); mx=nd(nt,'ShaderNodeMath'); mx.operation='MAXIMUM'
+    mr=nd(nt,'ShaderNodeMapRange'); mr.inputs['From Min'].default_value=e0; mr.inputs['From Max'].default_value=e1; mr.inputs['To Min'].default_value=1; mr.inputs['To Max'].default_value=0
+    tr=nd(nt,'ShaderNodeBsdfTransparent'); ms=nd(nt,'ShaderNodeMixShader')
+    L.new(tc.outputs['UV'],sub.inputs[0]); L.new(sub.outputs[0],ab.inputs[0]); L.new(ab.outputs[0],sp.inputs[0]); L.new(sp.outputs[0],mx.inputs[0]); L.new(sp.outputs[1],mx.inputs[1])
+    L.new(mx.outputs[0],mr.inputs['Value'])
+    fv=nd(nt,'ShaderNodeValue'); fv.name='fadev'; fv.outputs[0].default_value=1.0; mu=nd(nt,'ShaderNodeMath'); mu.operation='MULTIPLY'
+    L.new(mr.outputs['Result'],mu.inputs[0]); L.new(fv.outputs[0],mu.inputs[1]); L.new(mu.outputs[0],ms.inputs[0]); L.new(tr.outputs[0],ms.inputs[1]); L.new(bs.outputs[0],ms.inputs[2]); L.new(ms.outputs[0],out.inputs[0])
+    return m
 # ---------------- dimensions ----------------
 BL,BW,BH=300.0,120.0,16.0        # building length (x), width (y), height (z)
 VX,VY=12.0,2.6000000000000014
@@ -52,9 +63,9 @@ bpy.ops.object.light_add(type='SUN',rotation=(math.radians(50),math.radians(10),
 # ---------------- ground layers ----------------
 gm,nt,bs=newmat('ground1'); tx=nd(nt,'ShaderNodeTexImage'); tx.image=img('ground41.jpg'); nt.links.new(tx.outputs['Color'],bs.inputs['Base Color']); nt.links.new(tx.outputs['Color'],bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value=0.6; bs.inputs['Roughness'].default_value=0.9
 G1W=BL*1672/560.0                 # image 41: its building ~560 px long -> ours BL
-plane('ground41',(0,0,-0.05),G1W,G1W*941/1672,gm)
+feather(gm,0.30,0.5); plane('ground41',(0,0,-0.05),G1W,G1W*941/1672,gm)
 if has('mid47.png') or has('mid47.jpg'):
-    f='mid47.png' if has('mid47.png') else 'mid47.jpg'; m2=texmat('ground2',f,0.9,emit=0.35); plane('ground47',(0,0,-3),30000,30000,m2)
+    f='mid47.png' if has('mid47.png') else 'mid47.jpg'; m2=feather(texmat('ground2',f,0.9,emit=0.55),0.25,0.5); plane('ground47',(0,0,-3),80000,80000,m2)
 if not (has('mid47.png') or has('mid47.jpg')):
     m2,nt,bs=newmat('ground2'); bs.inputs['Base Color'].default_value=(0.01,0.012,0.02,1)
     tc=nd(nt,'ShaderNodeTexCoord'); vo=nd(nt,'ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=0.004; nt.links.new(tc.outputs['Object'],vo.inputs['Vector'])
@@ -65,8 +76,12 @@ if not (has('mid47.png') or has('mid47.jpg')):
     nt.links.new(vo2.outputs['Distance'],r2.inputs[0])
     mu=nd(nt,'ShaderNodeMix'); mu.data_type='RGBA'; mu.blend_type='MULTIPLY'; mu.inputs[0].default_value=1; nt.links.new(r1.outputs[0],mu.inputs[6]); nt.links.new(r2.outputs[0],mu.inputs[7])
     nt.links.new(mu.outputs[2],bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value=3.0
-    plane('ground47',(0,0,-3),30000,30000,m2)
+    plane('ground47',(0,0,-3),80000,80000,m2)
 m3=texmat('ground3','bm_memphis.jpg',0.9,emit=0.8); plane('groundBM',(0,0,-40),1186000,1186000,m3)
+def fadekeys(m,keys):
+    v=m.node_tree.nodes['fadev'].outputs[0]
+    for tt,x in keys: v.default_value=x; v.keyframe_insert('default_value',frame=T(tt))
+fadekeys(gm,[(0,1),(8.0,1),(8.3,0)]); fadekeys(m2,[(0,1),(8.5,1),(8.68,0)])
 # ---------------- building shell ----------------
 wm=texmat('wall','wall46.png',0.8,emit=0.6,scale=(8,1,1)) if has('wall46.png') else None
 if wm is None:
@@ -94,7 +109,7 @@ for x in range(-135,136,45):
 um,nt,bs=newmat('unit'); bs.inputs['Base Color'].default_value=(0.45,0.46,0.47,1); bs.inputs['Roughness'].default_value=0.45; bs.inputs['Metallic'].default_value=0.6
 top=texmat('unittop','chiller45.png',0.6) if has('chiller45.png') else None
 fanm=emis('fanhole',(0.0,0.0,0.0,1),0); grill,nt,bs=newmat('grill'); bs.inputs['Base Color'].default_value=(0.05,0.05,0.055,1); bs.inputs['Metallic'].default_value=0.8; bs.inputs['Roughness'].default_value=0.4
-bladem,nt,bs=newmat('blade'); bs.inputs['Base Color'].default_value=(0.2,0.21,0.22,1); bs.inputs['Metallic'].default_value=0.7
+bladem,nt,bs=newmat('blade'); bs.inputs['Base Color'].default_value=(0.035,0.037,0.04,1); bs.inputs['Metallic'].default_value=0.85; bs.inputs['Roughness'].default_value=0.35
 def fan(x,y,z,r=1.25,name='fan',spin=False):
     bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=0.9,location=(x,y,z+0.45),vertices=32); ring=bpy.context.object; ring.name=name+'_ring'; ring.data.materials.append(um)
     s=ring.modifiers.new('s','SOLIDIFY'); s.thickness=0.08
@@ -109,6 +124,11 @@ def fan(x,y,z,r=1.25,name='fan',spin=False):
         b=box(name+f'_b{k}',(x,y,z+0.55),(r*0.92,0.32,0.03),bladem); b.location=(x,y,z+0.55)
         for v in b.data.vertices: v.co.x+=r*0.46
         b.rotation_euler=(math.radians(12),0,math.radians(72*k)); b.parent=hub; b.matrix_parent_inverse=hub.matrix_world.inverted()
+    if name.startswith('vent'):
+        for rr in (0.35,0.65,0.95):
+            bpy.ops.mesh.primitive_torus_add(major_radius=r*rr,minor_radius=0.018,location=(x,y,z+0.92)); g=bpy.context.object; g.name=name+'_grill'; g.data.materials.append(grill)
+        for k in range(4):
+            g=box(name+f'_spoke{k}',(x,y,z+0.92),(2*r,0.05,0.04),grill); g.rotation_euler=(0,0,math.radians(45*k))
     if spin:
         hub.rotation_euler=(0,0,0); hub.keyframe_insert('rotation_euler',frame=1); hub.rotation_euler=(0,0,math.radians(-360*9.2*2.2)); hub.keyframe_insert('rotation_euler',frame=T(9.2))
         for fc in hub.animation_data.action.fcurves if hasattr(hub.animation_data.action,'fcurves') else []:
@@ -181,7 +201,14 @@ for i,yy in enumerate(ys):
 sm=emis('strip',(0.75,0.88,1.0,1),18)
 y=-BW/2+5+2*RD+1.2
 while y<BW/2-5:
-    box('strip',(0,y,BH-0.6),(BL-30,0.25,0.08),sm); y+=pitch
+    if abs(y-VY)<1.0:
+        xa=-(BL-30)/2; cuts=sorted([VX,EX])+[(BL-30)/2+4]
+        for c in cuts:
+            x0,x1=xa,c-4
+            if x1>x0: box('strip',((x0+x1)/2,y,BH-0.6),(x1-x0,0.25,0.08),sm)
+            xa=c+4
+    else: box('strip',(0,y,BH-0.6),(BL-30,0.25,0.08),sm)
+    y+=pitch
 for x in range(-130,131,26):
     for yy in range(-50,51,20):
         bpy.ops.object.light_add(type='POINT',location=(x,yy,6)); l=bpy.context.object; l.data.energy=4000; l.data.color=(0.35,0.6,1.0)
@@ -220,7 +247,9 @@ for o in bpy.data.objects:
 # ---------------- render ----------------
 R=S.render; R.engine='CYCLES'; R.resolution_x=1920; R.resolution_y=1080
 S.cycles.samples=int(args[1]) if len(args)>1 else 16; S.cycles.use_denoising=True
-R.use_motion_blur=True; R.motion_blur_shutter=0.3
+R.use_motion_blur=True
+for tt,v in [(0,0.3),(6.9,0.3),(7.1,0.08),(8.8,0.08)]:
+    R.motion_blur_shutter=v; R.keyframe_insert('motion_blur_shutter',frame=T(tt))
 S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'
 S.cycles.max_bounces=4
 if os.environ.get('GPU'):
