@@ -68,7 +68,10 @@ def chipmat(name,n_cells,x0,y0,tint,patch=False):
     L.new(math_(nt,'MULTIPLY',e,val(nt,'emi',1.0)),em.inputs['Strength'])
     # base colour: chip photo, tinted saffron for India; flat ink when it becomes the bar
     mixc=nd(nt,'ShaderNodeMix'); mixc.data_type='RGBA'; mixc.blend_type='MULTIPLY'; mixc.inputs['Factor'].default_value=0.85 if patch else 0.0
-    L.new(tx.outputs['Color'],mixc.inputs[6]); mixc.inputs[7].default_value=(1.0,0.55,0.12,1)
+    nzv=nd(nt,'ShaderNodeTexNoise'); nzv.inputs['Scale'].default_value=0.35; nzv.inputs['Detail'].default_value=3; L.new(geo.outputs['Position'],nzv.inputs['Vector'])
+    var=nd(nt,'ShaderNodeMix'); var.data_type='RGBA'; var.blend_type='MULTIPLY'; var.inputs[0].default_value=1.0; L.new(tx.outputs['Color'],var.inputs[6])
+    L.new(math_(nt,'MULTIPLY_ADD',nzv.outputs['Fac'],1.1,0.45),var.inputs[7])
+    L.new(var.outputs[2],mixc.inputs[6]); mixc.inputs[7].default_value=(1.0,0.55,0.12,1)
     ink=nd(nt,'ShaderNodeMix'); ink.data_type='RGBA'; L.new(val(nt,'ink',0),ink.inputs['Factor']); L.new(mixc.outputs[2],ink.inputs[6])
     ink.inputs[7].default_value=(0.95,0.36,0.02,1) if patch else (0.9,0.88,0.82,1)
     L.new(ink.outputs[2],bs.inputs['Base Color'])
@@ -113,6 +116,10 @@ def gridline(ax,origin):
 g=math_(nt,'MAXIMUM',gridline(0,PX-PW/2),gridline(1,PY0))
 gl=nd(nt,'ShaderNodeMix'); gl.data_type='RGBA'; L.new(math_(nt,'MULTIPLY',g,0.55),gl.inputs[0]); L.new(paper.outputs[2],gl.inputs[6]); gl.inputs[7].default_value=(0.42,0.5,0.6,1)
 pf=nd(nt,'ShaderNodeMix'); pf.data_type='RGBA'; L.new(val(nt,'paper',0.0),pf.inputs[0]); L.new(conc.outputs[2],pf.inputs[6]); L.new(gl.outputs[2],pf.inputs[7])
+ctx=nd(nt,'ShaderNodeTexImage'); ctx.image=img('concrete.jpg'); ctx.extension='MIRROR'
+cmap=nd(nt,'ShaderNodeVectorMath'); cmap.operation='SCALE'; cmap.inputs['Scale'].default_value=1/6.0; L.new(geo.outputs['Position'],cmap.inputs[0]); L.new(cmap.outputs[0],ctx.inputs[0])
+cdk=nd(nt,'ShaderNodeMix'); cdk.data_type='RGBA'; cdk.blend_type='MULTIPLY'; cdk.inputs[0].default_value=1.0; L.new(ctx.outputs['Color'],cdk.inputs[6]); cdk.inputs[7].default_value=(0.32,0.33,0.36,1)
+L.new(cdk.outputs[2],pf.inputs[6])
 L.new(pf.outputs[2],bs.inputs['Base Color'])
 rr=math_(nt,'MULTIPLY_ADD',VALS['paper'][0].outputs[0] if False else val(nt,'paper',0.0),0.6,0.3); L.new(rr,bs.inputs['Roughness'])
 plane('floor',10,-2,-0.002,90,60,fm)
