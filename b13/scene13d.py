@@ -54,7 +54,7 @@ gm,nt,bs=newmat('ground1'); tx=nd(nt,'ShaderNodeTexImage'); tx.image=img('ground
 G1W=BL*1672/560.0                 # image 41: its building ~560 px long -> ours BL
 plane('ground41',(0,0,-0.05),G1W,G1W*941/1672,gm)
 if has('mid47.png') or has('mid47.jpg'):
-    f='mid47.png' if has('mid47.png') else 'mid47.jpg'; m2=texmat('ground2',f,0.9,emit=1.0); plane('ground47',(0,0,-3),30000,30000,m2)
+    f='mid47.png' if has('mid47.png') else 'mid47.jpg'; m2=texmat('ground2',f,0.9,emit=0.35); plane('ground47',(0,0,-3),30000,30000,m2)
 if not (has('mid47.png') or has('mid47.jpg')):
     m2,nt,bs=newmat('ground2'); bs.inputs['Base Color'].default_value=(0.01,0.012,0.02,1)
     tc=nd(nt,'ShaderNodeTexCoord'); vo=nd(nt,'ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=0.004; nt.links.new(tc.outputs['Object'],vo.inputs['Vector'])
@@ -68,7 +68,7 @@ if not (has('mid47.png') or has('mid47.jpg')):
     plane('ground47',(0,0,-3),30000,30000,m2)
 m3=texmat('ground3','bm_memphis.jpg',0.9,emit=0.8); plane('groundBM',(0,0,-40),1186000,1186000,m3)
 # ---------------- building shell ----------------
-wm=texmat('wall','wall46.png',0.8,emit=0.15,scale=(6,1,1)) if has('wall46.png') else None
+wm=texmat('wall','wall46.png',0.8,emit=0.6,scale=(8,1,1)) if has('wall46.png') else None
 if wm is None:
     wm,nt,bs=newmat('wall'); bs.inputs['Base Color'].default_value=(0.42,0.43,0.45,1); bs.inputs['Roughness'].default_value=0.7
     br=nd(nt,'ShaderNodeTexBrick'); br.inputs['Scale'].default_value=0.02; br.inputs['Mortar Size'].default_value=0.004
@@ -114,23 +114,24 @@ def fan(x,y,z,r=1.25,name='fan',spin=False):
         for fc in hub.animation_data.action.fcurves if hasattr(hub.animation_data.action,'fcurves') else []:
             for kp in fc.keyframe_points: kp.interpolation='LINEAR'
     return ring
-UL,UW,UH=14.0,4.6,2.4
+UL,UW,UH=7.9,4.6,2.0
 units=[]
-for ix in range(-8,9):
+for ix in range(-13,14):
     for iy in range(-4,5):
-        x=ix*17.0; y=iy*12.0
-        if abs(x-VX)<10 and abs(y-VY)<4: continue
-        if abs(x-EX)<10 and abs(y-EY)<4: continue
+        x=ix*10.5; y=iy*12.0
+        if abs(x-VX)<7 and abs(y-VY)<5: continue
+        if abs(x-EX)<7 and abs(y-EY)<5: continue
         units.append((x,y))
 # one unit as a real model (body + 6 fans), instanced everywhere via a collection
 col=bpy.data.collections.new('unit'); S.collection.children.link(col)
 def unit_model(cx,cy,z0,link_col=None,spin_first=False,name='U'):
     objs=[box(name+'body',(cx,cy,z0+UH/2),(UL,UW,UH),um)]
     if top: objs.append(plane(name+'top',(cx,cy,z0+UH+0.01),UL,UW,top))
-    for i in range(3):
-        for j in range(2):
-            fx=cx-UL/3+i*UL/3; fy=cy-UW/4+j*UW/2
-            objs.append(fan(fx,fy,z0+UH,1.05,name+f'f{i}{j}',spin=(spin_first and i==0 and j==0)))
+    if not top:
+        for i in range(3):
+            for j in range(2):
+                fx=cx-UL/3+i*UL/3; fy=cy-UW/4+j*UW/2
+                objs.append(fan(fx,fy,z0+UH,1.05,name+f'f{i}{j}',spin=(spin_first and i==0 and j==0)))
     return objs
 base=unit_model(0,0,0,name='UB')
 for o in bpy.data.objects:
@@ -219,7 +220,7 @@ for o in bpy.data.objects:
 # ---------------- render ----------------
 R=S.render; R.engine='CYCLES'; R.resolution_x=1920; R.resolution_y=1080
 S.cycles.samples=int(args[1]) if len(args)>1 else 16; S.cycles.use_denoising=True
-R.use_motion_blur=True; R.motion_blur_shutter=0.5
+R.use_motion_blur=True; R.motion_blur_shutter=0.3
 S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'
 S.cycles.max_bounces=4
 if os.environ.get('GPU'):
