@@ -16,7 +16,7 @@ PW,PH=1672,941; FPX=1300.0
 pc=bpy.data.objects.new('photo',bpy.data.cameras.new('photo')); S.collection.objects.link(pc)
 pc.location=(0,0,1.6); pc.rotation_euler=(math.radians(90),0,0)
 pc.data.sensor_fit='HORIZONTAL'; pc.data.sensor_width=36; pc.data.lens=36*FPX/PW
-pc.data.shift_x=(1060-PW/2)/PW; pc.data.shift_y=-(500-PH/2)/PW
+pc.data.shift_x=-(1060-PW/2)/PW; pc.data.shift_y=(500-PH/2)/PW
 S.camera=pc; R.resolution_x=PW; R.resolution_y=PH
 bpy.context.view_layer.update()
 plate=bpy.data.images.load(I+'02.png')
@@ -113,8 +113,8 @@ def lerp(a,b,k): return tuple(a[i]+(b[i]-a[i])*k for i in range(len(a)))
 K=[ # t, loc, lens, shiftx, shifty, fstop
  (0.0,(XD-0.25,5.2,1.55),62,0.0,0.0,2.0),
  (0.55,(XD-0.22,4.9,1.55),58,0.0,0.0,2.0),
- (3.55,(0.0,0.35,1.58),27,0.12,-0.015,4.0),
- (4.25,(0.0,0.6,1.5),28,0.11,-0.02,4.0),
+ (3.55,(0.0,0.35,1.58),27,-0.12,0.015,4.0),
+ (4.25,(0.0,0.6,1.5),28,-0.11,0.02,4.0),
  (5.1,(XD+lan4[0]+0.02,5.0-1.75,lan4[1]+0.08),48,0.0,0.0,1.8)]
 for f in range(1,NF+1):
     t=(f-1)/FPS
@@ -158,7 +158,7 @@ elif mode=='still':
     for s in [0.0,1.5,3.55,4.0,4.7,5.1]:
         S.frame_set(T(s)); R.filepath=D+f'/st/a_{s}.jpg'; bpy.ops.render.render(write_still=True)
     S.camera=pc; R.resolution_x=PW; R.resolution_y=PH; S.frame_set(1)
-    d3.hide_render=True; d4.hide_render=True; shp.hide_render=True; lo.hide_render=True
+    for ob in (d3,d4,shp,lo): ob.animation_data_clear(); ob.hide_render=True
     R.filepath=D+'/st/a_photo.jpg'; bpy.ops.render.render(write_still=True)
 else:
     S.frame_start=int(args[3]); S.frame_end=int(args[4]); R.filepath=os.path.join(D,'fra','f'); bpy.ops.render.render(animation=True)
