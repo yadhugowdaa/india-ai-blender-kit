@@ -92,4 +92,4 @@ if mode=='still':
     for t in [float(x) for x in args[2:]]:
         S.frame_set(T(t)); R.filepath=os.path.join(D,'stg',f't{t:05.2f}.jpg'); bpy.ops.render.render(write_still=True)
 elif mode=='anim':
-    S.frame_start=int(args[2]); S.frame_end=int(args[3]); R.filepath=os.path.join(D,'frg','f'); bpy.ops.render.render(animation=True)
+    S.frame_start=int(args[2]); S.frame_end=int(args[3]); R.filepath=os.path.join(D,os.environ.get('OUTD','frg'),'f'); bpy.ops.render.render(animation=True)
