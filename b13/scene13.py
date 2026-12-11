@@ -138,7 +138,7 @@ sttr=iplane('t_train','t_train.png',11.6,-9.55,0.95,z=0.004,emit=1.5)
 for nm,f,x,y,w,r in [('photo','print_subbarao.png',PX-10.6,PY0+7.0,4.4,-4),('quote','card_quote.png',PX-5.0,PY0+7.0,6.4,3)]:
     if os.path.exists(os.path.join(D,f)): iplane(nm,f,x,y,w,z=0.006,rough=0.6)
 # graph labels
-for nm,f,x,y,w in [('title','g_title.png',13.5,2.35,12.0),('st_in','st_in.png',PX,PY0+PW+1.0,3.6),('st_br','st_br.png',BX,PY0+1.0,3.6),
+for nm,f,x,y,w in [('title','g_title.png',13.5,2.0,12.0),('st_in','st_in.png',PX,PY0+PW+1.0,3.6),('st_br','st_br.png',BX,PY0+1.0,3.6),
                     ('n43','n_43.png',PX,PY0+PW+3.0,2.6),('n14','n_14w.png',BX,PY0+14*U-1.3,2.4),('ol_in','ol_in.png',PX,PY0+14.0/2,4.3),
                     ('ol_br','ol_br.png',BX,PY0+7.7/2,4.3),('stamp','stamp3x.png',BX-4.3,PY0+9.6,5.6),('src','g_src.png',28.8,-11.3,6.5)]:
     if os.path.exists(os.path.join(D,f)): iplane(nm,f,x,y,w,z=0.005 if nm[:2]!='ol' else 0.0005)
@@ -173,7 +173,7 @@ for a in bpy.data.actions:
 # patch/brazil sticker & number ride bar top
 if 'st_br' in bpy.data.objects and bm:
     sb=bpy.data.objects['st_br']; sb.parent=None
-    for t,s in KEYS['brgrow']: sb.location=(BX,PY0+14*U*s+0.95,0.005); sb.keyframe_insert('location',frame=T(t))
+    for t,s in KEYS['brgrow']: sb.location=(BX,PY0+14*U*s+1.15,0.005); sb.keyframe_insert('location',frame=T(t))
 # ---------------- render ----------------
 R=S.render; R.engine='CYCLES'; R.resolution_x=1920; R.resolution_y=1080
 S.cycles.samples=int(args[1]) if len(args)>1 else 16; S.cycles.use_denoising=True
@@ -192,3 +192,21 @@ if mode=='still':
         S.frame_set(T(t)); R.filepath=os.path.join(D,'st',f't{t:05.2f}.jpg'); bpy.ops.render.render(write_still=True)
 elif mode=='anim':
     S.frame_start=int(args[2]); S.frame_end=int(args[3]); R.filepath=os.path.join(OUT,'f'); bpy.ops.render.render(animation=True)
+if mode=='safe':
+    from bpy_extras.object_utils import world_to_camera_view
+    import mathutils
+    TXT=['t_15m','t_38k','t_run','t_train','title','src','st_in','st_br','n43','n14','stamp','photo','quote']
+    bad={}
+    for f in range(T(3.0),T(32.6)+1):
+        if T(7.7)<f<T(11.4): continue
+        S.frame_set(f)
+        for n in TXT:
+            if n not in bpy.data.objects: continue
+            o=bpy.data.objects[n]; fv=VALS['fade_'+n][0].outputs[0].default_value
+            if fv<0.02: continue
+            ps=[world_to_camera_view(S,cam,o.matrix_world@mathutils.Vector(c)) for c in o.bound_box]
+            x0=min(p.x for p in ps); x1=max(p.x for p in ps); y0=min(p.y for p in ps); y1=max(p.y for p in ps)
+            if x1<0 or x0>1 or y1<0 or y0>1: continue
+            if x0<0.05 or x1>0.95 or y0<0.05 or y1>0.95: bad.setdefault(n,[]).append((round((f-1)/30,2),round(x0,3),round(x1,3),round(y0,3),round(y1,3)))
+    for n,v in bad.items(): print('UNSAFE',n,len(v),v[0],v[-1])
+    print('SAFE CHECK DONE')
