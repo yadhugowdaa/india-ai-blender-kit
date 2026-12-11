@@ -35,7 +35,7 @@ am.blend_method='BLEND' if hasattr(am,'blend_method') else None; A.data.material
 # rotation so (lon,lat) faces +X
 def rot(lon,lat): return (0.0,math.radians(lat),math.radians(-lon))
 for o in (E,A): o.rotation_mode='ZYX'
-KEYS=[(7.9,-90.05,35.15),(8.3,-90.05,35.15),(9.75,79.0,22.5),(12.0,79.0,22.5)]
+KEYS=[(8.8,-90.05,35.15),(9.0,-90.05,35.15),(9.8,79.0,22.5),(12.0,79.0,22.5)]
 for t,lo,la in KEYS:
     for o in (E,A): o.rotation_euler=rot(lo,la); o.keyframe_insert('rotation_euler',frame=T(t))
 # world: black + sparse stars
@@ -47,7 +47,7 @@ wn.links.new(vo.outputs['Distance'],ramp.inputs[0]); wn.links.new(ramp.outputs[0
 bpy.ops.object.empty_add(location=(0,0,0)); tgt=bpy.context.object
 bpy.ops.object.camera_add(location=(R0+1,0,0)); cam=bpy.context.object; S.camera=cam; cam.data.lens=35; cam.data.sensor_width=36; cam.data.clip_start=0.005
 c=cam.constraints.new('TRACK_TO'); c.target=tgt; c.track_axis='TRACK_NEGATIVE_Z'; c.up_axis='UP_Y'
-for t,dist,zoff in [(7.9,0.18,0.0),(8.3,0.9,0.0),(9.05,16.0,0.0),(9.75,4.6,0.0),(12.0,3.9,0.0)]:
+for t,dist,zoff in [(8.8,0.4,0.0),(9.25,13.0,0.0),(9.8,4.6,0.0),(12.0,3.9,0.0)]:
     cam.location=(R0+dist,0,zoff); cam.keyframe_insert('location',frame=T(t))
 # ---------- India's lights ----------
 pts=json.load(open(os.path.join(D,'india_lights.json'))); tgts=json.load(open(os.path.join(D,'num38k_pts.json')))
