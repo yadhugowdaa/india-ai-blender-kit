@@ -10,7 +10,7 @@ for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 S=bpy.context.scene; FPS=30; S.render.fps=FPS
 T=lambda s:1+round(s*FPS)
 P=lambda n: os.path.join(D,n)
-K=json.load(open(P('keys16.json')))
+K=json.load(open(P(os.environ.get('KEYS','keys16.json'))))
 _imgs={}
 def img(n,nc=False):
     if n in _imgs: return _imgs[n]
@@ -24,11 +24,11 @@ W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; W.node_tree.nodes['Back
 S.frame_start=T(K['start']); S.frame_end=T(K['end'])
 # ---------------- corridor of offices: Google x 0..4, Microsoft x 4..8; back wall y=3; open front (corridor y<0)
 CH_=2.8
-plane('carpet',(4,0.5,0),12,8,texmat('carpet','76.png',0.9,scale=(6,4,1)))
-plane('ceiling',(4,0.5,CH_),12,8,texmat('ceil','77.png',0.8,scale=(5,3.3,1)),rot=(math.radians(180),0,0))
+plane('carpet',(8,0.5,0),20,8,texmat('carpet','76.png',0.9,scale=(10,4,1)))
+plane('ceiling',(8,0.5,CH_),20,8,texmat('ceil','77.png',0.8,scale=(8.3,3.3,1)),rot=(math.radians(180),0,0))
 gw=texmat('gwall','73.png',0.8,box=True,scale=(0.45,0.45,0.45)); mw=texmat('mwall','75.png',0.6,box=True,scale=(0.4,0.4,0.4))
 box('gback',(2,3.05,CH_/2),(4,0.1,CH_),gw); box('gleft',(-0.05,1.5,CH_/2),(0.1,3,CH_),gw)
-box('mback',(6,3.05,CH_/2),(4,0.1,CH_),mw); box('mright',(8.05,1.5,CH_/2),(0.1,3,CH_),mw)
+box('mback',(6,3.05,CH_/2),(4,0.1,CH_),mw)
 # glass partition at x=4 with a doorway (y 0.25..1.15)
 al=flat('alu',(0.7,0.72,0.75,1),0.3,1.0)
 gm,gnt,gbs=newmat('glass'); gbs.inputs['Transmission Weight'].default_value=1.0; gbs.inputs['Roughness'].default_value=0.03; gbs.inputs['IOR'].default_value=1.45
@@ -38,6 +38,13 @@ plane('glassB',(4,(DY0-0.4)/2,CH_/2),DY0+0.4,CH_,gm,rot=(math.radians(90),0,math
 plane('glassT',(4,(DY0+DY1)/2,(2.15+CH_)/2),DY1-DY0,CH_-2.15,gm,rot=(math.radians(90),0,math.radians(90)))
 for y in (DY0,DY1,2.1,3.0,-0.4): box('mull',(4,y,CH_/2),(0.05,0.05,CH_),al)
 box('mullH',(4,1.3,2.15),(0.05,3.4,0.05),al); box('mullB',(4,1.3,0.02),(0.06,3.4,0.04),al)
+def partition(px):
+    plane('glassA',(px,(DY1+3)/2,CH_/2),3-DY1,CH_,gm,rot=(math.radians(90),0,math.radians(90)))
+    plane('glassB',(px,(DY0-0.4)/2,CH_/2),DY0+0.4,CH_,gm,rot=(math.radians(90),0,math.radians(90)))
+    plane('glassT',(px,(DY0+DY1)/2,(2.15+CH_)/2),DY1-DY0,CH_-2.15,gm,rot=(math.radians(90),0,math.radians(90)))
+    for y in (DY0,DY1,2.1,3.0,-0.4): box('mull',(px,y,CH_/2),(0.05,0.05,CH_),al)
+    box('mullH',(px,1.3,2.15),(0.05,3.4,0.05),al); box('mullB',(px,1.3,0.02),(0.06,3.4,0.04),al)
+partition(8.0)
 # desks
 dm=texmat('desk','74.png',0.5)
 def desk(cx,cy,w=1.6,d=0.8):
@@ -113,6 +120,8 @@ for x in (5.2,6.8):
     bpy.ops.object.light_add(type='AREA',location=(x,0.6,2.6)); l=bpy.context.object; l.data.energy=150; l.data.size=1.4; l.data.color=(1,0.82,0.6)
 bpy.ops.object.light_add(type='AREA',location=(MSX,0.4,1.7)); l=bpy.context.object; l.data.energy=40; l.data.size=1.0; l.data.color=(1,0.9,0.75)
 l.rotation_euler=(Vector((MSX,1.6,1.1))-l.location).to_track_quat('-Z','Y').to_euler()
+_o17=os.path.join(RT,'b17','office17.py')
+if os.path.exists(_o17): exec(open(_o17).read())
 # ---------------- camera ----------------
 bpy.ops.object.camera_add(); cam=bpy.context.object; S.camera=cam; cam.data.sensor_width=36; cam.data.clip_start=0.005; cam.data.clip_end=200
 prev=None
