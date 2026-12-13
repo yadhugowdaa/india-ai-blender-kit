@@ -152,6 +152,11 @@ def ck(t,x,y,h,interp='BEZIER'):
     cam.location=(x,y,h); cam.keyframe_insert('location',frame=T(t))
 import json
 KEYS=json.load(open(os.path.join(D,'keys13.json')))
+if os.environ.get('K2'):
+    K2=json.load(open(os.path.join(D,os.environ['K2'])))
+    for kk in ('cam','sun','bg'): KEYS[kk]+=K2.get(kk,[])
+    for nm,ks in K2.get('vals',{}).items(): KEYS['vals'].setdefault(nm,[]); KEYS['vals'][nm]+=ks
+    S.frame_end=T(K2['end'])
 for k in KEYS['cam']: ck(*k)
 for name,ks in KEYS['vals'].items():
     if name in VALS:
@@ -161,7 +166,7 @@ for t,s in KEYS['bg']: keybg(t,s)
 # time value linear across block
 for n in VALS['time']:
     n.outputs[0].default_value=0; n.outputs[0].keyframe_insert('default_value',frame=1)
-    n.outputs[0].default_value=32.6; n.outputs[0].keyframe_insert('default_value',frame=T(32.6))
+    n.outputs[0].default_value=36.6; n.outputs[0].keyframe_insert('default_value',frame=T(36.6))
 # Brazil bar growth: scale y from bottom via object scale keyed
 if bm:
     for v in br.data.vertices: v.co.y+=14*U/2
@@ -185,7 +190,7 @@ if os.environ.get('GPU'):
         try: pr.compute_device_type=dt; pr.get_devices(); [setattr(d,'use',True) for d in pr.devices]; S.cycles.device='GPU'; S.cycles.denoiser='OPTIX' if dt=='OPTIX' else 'OPENIMAGEDENOISE'; break
         except Exception: pass
 R.image_settings.file_format='JPEG'; R.image_settings.quality=94
-OUT=os.path.join(D,'fr')
+OUT=os.path.join(D,os.environ.get('OUTD','fr'))
 if os.environ.get('SMALL'): R.resolution_percentage=40
 if mode=='still':
     for t in [float(x) for x in args[2:]]:
