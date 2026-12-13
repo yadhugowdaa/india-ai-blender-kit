@@ -57,7 +57,7 @@ if K.get('b19'):
     plane('yeardig',(GDX-PW9/2+(wx0+wx1)/2/900*PW9,2.973,PZ9+PH9/2-(wy0+wy1)/2/420*PH9),(wx1-wx0)/900*PW9*0.97,(wy1-wy0)/420*PH9*0.92,m,rot=(math.radians(90),0,0))
     ya,yb=K['years']; ks=[[ya+(yb-ya)*c/(N9-1),(0,(N9-1-c)/N9,0)] for c in range(N9)]
     prev=None; sk=mp.inputs['Location']
-    for t,v in [[0,(0,(N9-1)/N9,0)]]+ks:
+    for t,v in [[min(0,ya-0.5),(0,(N9-1)/N9,0)]]+ks:
         if prev is not None: sk.default_value=prev; sk.keyframe_insert('default_value',frame=T(t)-1)
         sk.default_value=v; sk.keyframe_insert('default_value',frame=T(t)); prev=v
     # R&D door (Block 15/18 callback), open, glow behind
