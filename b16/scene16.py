@@ -122,6 +122,8 @@ bpy.ops.object.light_add(type='AREA',location=(MSX,0.4,1.7)); l=bpy.context.obje
 l.rotation_euler=(Vector((MSX,1.6,1.1))-l.location).to_track_quat('-Z','Y').to_euler()
 _o17=os.path.join(RT,'b17','office17.py')
 if os.path.exists(_o17): exec(open(_o17).read())
+_o18=os.path.join(RT,'b18','office18.py')
+if os.path.exists(_o18): exec(open(_o18).read())
 # ---------------- camera ----------------
 bpy.ops.object.camera_add(); cam=bpy.context.object; S.camera=cam; cam.data.sensor_width=36; cam.data.clip_start=0.005; cam.data.clip_end=200
 prev=None

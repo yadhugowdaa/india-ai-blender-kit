@@ -4,12 +4,13 @@ L7=json.load(open(I7('layout17.json')))
 box('iback',(11,3.05,CH_/2),(6,0.1,CH_),texmat('iwall',I7('64.png'),0.85,box=True,scale=(0.32,0.32,0.32)))
 partition(14.0)
 box('tback',(16,3.05,CH_/2),(4,0.1,CH_),flat('tw',(0.25,0.08,0.07,1),0.7))
-def screen_mat(name,files,keys):
+def screen_mat(name,files,keys,pf=None):
+    pf=pf or I7
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.remove(nt.nodes['Principled BSDF'])
     e=nd(nt,'ShaderNodeEmission'); e.inputs[1].default_value=1.4; nt.links.new(e.outputs[0],nt.nodes['Material Output'].inputs[0])
     prev=None
     for i,f in enumerate(files):
-        tx=nd(nt,'ShaderNodeTexImage'); tx.image=img(I7(f))
+        tx=nd(nt,'ShaderNodeTexImage'); tx.image=img(pf(f))
         if prev is None: prev=tx.outputs[0]; continue
         mx=nd(nt,'ShaderNodeMix',data_type='RGBA'); nt.links.new(prev,mx.inputs[6]); nt.links.new(tx.outputs[0],mx.inputs[7]); prev=mx.outputs[2]
         keyv(mx.inputs[0],keys[i-1])
