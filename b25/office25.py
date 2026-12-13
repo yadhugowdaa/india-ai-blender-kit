@@ -14,7 +14,7 @@ if K.get('b25'):
         plane('pgb_'+name,(0,-chh/2,-0.0003),cw*0.99,chh*0.99,pgback).parent=h
         return h
     def vis(o,t_on=None,t_off=None):
-        if t_on is not None: o.scale=(0.001,)*3; o.keyframe_insert('scale',frame=max(T(t_on)-1,0)); o.scale=(1,1,1); o.keyframe_insert('scale',frame=T(t_on))
+        if t_on is not None: o.scale=(0.001,)*3; o.keyframe_insert('scale',frame=T(t_on)-1); o.scale=(1,1,1); o.keyframe_insert('scale',frame=T(t_on))
         if t_off is not None: o.scale=(1,1,1); o.keyframe_insert('scale',frame=T(t_off)-1); o.scale=(0.001,)*3; o.keyframe_insert('scale',frame=T(t_off))
     # backwards: OCT 2026 page (same as Block 24), then pages drop over the top onto the front
     seq=[('oct',I24('cal_oct.png'))]+[(f'b{i}',f'pb{i}.png') for i in range(7)]+[('jan30','p_jan30.png')]
