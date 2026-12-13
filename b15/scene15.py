@@ -12,6 +12,8 @@ S=bpy.context.scene; FPS=30; S.render.fps=FPS
 T=lambda s:1+round(s*FPS)
 P=lambda n: os.path.join(D,n)
 K=json.load(open(P('keys15.json')))
+K2=json.load(open(P(os.environ['K2']))) if os.environ.get('K2') else None
+if K2: K['cam']+=K2['cam']; K['dof'][1]+=K2['dof']; K['end']=K2['end']
 _imgs={}
 def img(n,nc=False):
     if n in _imgs: return _imgs[n]
@@ -63,6 +65,8 @@ def cyl(name,loc,r,depth,mat=None,rot=(0,0,0),verts=24):
     bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=depth,location=loc,rotation=rot,vertices=verts); o=bpy.context.object; o.name=name
     if mat: o.data.materials.append(mat)
     return o
+def keyv(sock,keys):
+    for t,v in keys: sock.default_value=v; sock.keyframe_insert('default_value',frame=T(t))
 def kf(o,keys,attr='location'):
     for k in keys:
         setattr(o,attr,k[1:]); o.keyframe_insert(attr,frame=T(k[0]))
@@ -205,6 +209,12 @@ for i,(dx,z) in enumerate(slots):
     if i==K['lit']:
         box('mon',(SX+dx,WY-0.2,FZ+z+0.13),(0.26,0.02,0.18),flat('monb',(0.03,0.03,0.035,1),0.4))
         plane('scr',(SX+dx,WY-0.2-0.011,FZ+z+0.135),0.23,0.15,emis('scrm',(1,1,1,1),1.6,'scr.png'),rot=(math.radians(90),0,0))
+        if K2:
+            mm=bpy.data.materials['scrm']; nt=mm.node_tree; e=[n for n in nt.nodes if n.type=='EMISSION'][0]; t1=[n for n in nt.nodes if n.type=='TEX_IMAGE'][0]
+            t2=nd(nt,'ShaderNodeTexImage'); t2.image=img('chat16.png'); mx=nd(nt,'ShaderNodeMix',data_type='RGBA')
+            nt.links.new(t1.outputs[0],mx.inputs[6]); nt.links.new(t2.outputs[0],mx.inputs[7]); nt.links.new(mx.outputs[2],e.inputs[0])
+            keyv(mx.inputs[0],K2['scrmix'])
+            card('stk','stk_date.png',(SX+dx+0.06,WY-0.2-0.0112,FZ+z+0.13-0.08),0.085,rot=(math.radians(90),0,0),rough=0.6)
         box('monst',(SX+dx,WY-0.19,FZ+z+0.02),(0.06,0.06,0.04),flat('monb2',(0.05,0.05,0.05,1),0.5))
         bpy.ops.object.light_add(type='POINT',location=(SX+dx,WY-0.35,FZ+z+0.14)); bpy.context.object.data.energy=4; bpy.context.object.data.color=(0.7,0.95,0.9)
         continue
