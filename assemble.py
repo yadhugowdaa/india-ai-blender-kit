@@ -4,6 +4,13 @@ import bpy, os, sys, json, shutil
 import numpy as np
 RT=os.path.dirname(os.path.abspath(__file__))
 a=sys.argv[sys.argv.index('--')+1:]; BL=int(a[0]); OUT=a[1]
+# chain: start the next block's committed queue bat (runs on its own after this block), once
+try:
+    import subprocess
+    _q=os.path.join(RT,f'b{BL+1}',f'queue{BL+1}.bat'); _f=os.path.join(RT,f'b{BL+1}','queued.flag')
+    if os.path.exists(_q) and not os.path.exists(_f):
+        open(_f,'w').write('queued by assemble %d\n'%BL); subprocess.Popen(['cmd','/c',_q],cwd=RT,creationflags=0x08000000)
+except Exception as _e: print('QUEUE HOOK', _e)
 J=lambda *p: os.path.join(RT,*p)
 def frame_list(bl):
     if bl==14:
