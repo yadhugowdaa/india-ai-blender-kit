@@ -148,6 +148,12 @@ _o30=os.path.join(RT,'b30','office30.py')
 if os.path.exists(_o30): exec(open(_o30).read())
 _o31=os.path.join(RT,'b31','office31.py')
 if os.path.exists(_o31): exec(open(_o31).read())
+_o32=os.path.join(RT,'b32','office32.py')
+if os.path.exists(_o32): exec(open(_o32).read())
+_o33=os.path.join(RT,'b33','office33.py')
+if os.path.exists(_o33): exec(open(_o33).read())
+_o34=os.path.join(RT,'b34','office34.py')
+if os.path.exists(_o34): exec(open(_o34).read())
 # ---------------- camera ----------------
 bpy.ops.object.camera_add(); cam=bpy.context.object; S.camera=cam; cam.data.sensor_width=36; cam.data.clip_start=0.005; cam.data.clip_end=200
 prev=None
@@ -160,6 +166,8 @@ for k in K['cam']:
     prev=e.copy()
     cam.location=(x,y,z); cam.rotation_euler=e; cam.data.lens=lens
     cam.keyframe_insert('location',frame=T(t)); cam.keyframe_insert('rotation_euler',frame=T(t)); cam.data.keyframe_insert('lens',frame=T(t))
+if 'FADE34' in globals():
+    _fp=plane('fade34p',(0,0,0),0.3,0.3,FADE34); _fp.parent=cam; _fp.location=(0,0,-0.03)
 cam.data.dof.use_dof=True; cam.data.dof.aperture_fstop=K['dof'][0]
 for t,dist in K['dof'][1]: cam.data.dof.focus_distance=dist; cam.data.dof.keyframe_insert('focus_distance',frame=T(t))
 S.cycles.samples=int(args[1]) if len(args)>1 else 16; S.cycles.use_denoising=True; S.cycles.max_bounces=6
