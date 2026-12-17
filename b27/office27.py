@@ -81,8 +81,8 @@ if K.get('b27'):
     for v in ul.data.vertices: v.co.x-=0.5
     ul.location=(x_l,QL[1]+0.0012,z_u); ul.scale=(0.001,1,1); ul.keyframe_insert('scale',frame=T(B['ul'])); ul.scale=(uw*qw,1,1); ul.keyframe_insert('scale',frame=T(B['ul']+0.4))
     # dim the room at the end, keep the Sarvam box lit
-    d0,d1=B['dim']
+    d0,d1=B['dim']; E27={}
     for o in [o for o in bpy.data.objects if o.type=='LIGHT']:
-        e_=o.data.energy; o.data.keyframe_insert('energy',frame=T(d0)); o.data.energy=e_*0.18; o.data.keyframe_insert('energy',frame=T(d1))
+        e_=o.data.energy; E27[o.name]=e_; o.data.keyframe_insert('energy',frame=T(d0)); o.data.energy=e_*0.18; o.data.keyframe_insert('energy',frame=T(d1))
     bpy.ops.object.light_add(type='SPOT',location=(1.4,48.9,-2.2)); sl=bpy.context.object; sl.data.spot_size=math.radians(35); sl.data.energy=25
     sl.rotation_euler=(Vector((1.4,48.22,-2.75))-sl.location).to_track_quat('-Z','Y').to_euler()
