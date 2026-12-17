@@ -146,6 +146,8 @@ _o29=os.path.join(RT,'b29','office29.py')
 if os.path.exists(_o29): exec(open(_o29).read())
 _o30=os.path.join(RT,'b30','office30.py')
 if os.path.exists(_o30): exec(open(_o30).read())
+_o31=os.path.join(RT,'b31','office31.py')
+if os.path.exists(_o31): exec(open(_o31).read())
 # ---------------- camera ----------------
 bpy.ops.object.camera_add(); cam=bpy.context.object; S.camera=cam; cam.data.sensor_width=36; cam.data.clip_start=0.005; cam.data.clip_end=200
 prev=None
