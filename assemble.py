@@ -30,6 +30,7 @@ def frame_list(bl):
     S=json.load(open(J(f'b{bl}',f'assemble{bl}.json')))   # generic: {"segs":[[dir,first,count],...],"wav":...}
     L=[]
     for d,f0,c in S['segs']: L+= [('c',J(d,f'f{f0+i:04d}.jpg')) for i in range(c)]
+    if S.get('overlay'): L=[('ov',e[1],J(S['overlay'])) for e in L]
     return L,J(S['wav'])
 def load(p):
     im=bpy.data.images.load(p); w,h=im.size; px=np.empty(w*h*4,np.float32); im.pixels.foreach_get(px); bpy.data.images.remove(im); return px.reshape(h,w,4),w,h
@@ -42,6 +43,10 @@ FD=J(f'b{BL}','final'); shutil.rmtree(FD,ignore_errors=True); os.makedirs(FD)
 for i,e in enumerate(L):
     dst=os.path.join(FD,f'{i+1:04d}.jpg')
     if e[0]=='c': shutil.copyfile(e[1],dst)
+    elif e[0]=='ov':
+        A,w,h=load(e[1])
+        if 'OV' not in globals(): globals()['OV']=load(e[2])[0]
+        a=OV[:,:,3:4]; out=A.copy(); out[:,:,:3]=A[:,:,:3]*(1-a)+OV[:,:,:3]*a; save(out,w,h,dst)
     elif e[0]=='mix':
         A,w,h=load(e[1]); B,_,_=load(e[2]); save(A*(1-e[3])+B*e[3],w,h,dst)
     else:
