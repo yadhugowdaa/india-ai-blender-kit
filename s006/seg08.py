@@ -35,6 +35,8 @@ for k in range(6):
 # plate slides off to the left on "never on his plate"
 plate.keyframe_insert('location', frame=F(47.7))
 plate.location = (-0.75, 2.0, tz + 0.79); plate.keyframe_insert('location', frame=F(48.6))
+for ch in plate.children:
+    ch.hide_render = False; ch.keyframe_insert('hide_render', frame=F(49.0)); ch.hide_render = True; ch.keyframe_insert('hide_render', frame=F(49.0) + 1)
 # the table drops away too (camera passes it)
 # ---- the night fighter parked behind, nose toward camera-left
 body = mat('rafbody', (0.1, 0.11, 0.1), 0.4, 0.25)
@@ -55,11 +57,25 @@ nose.scale = (0.078, 0.16, 0.083); nose.parent = FT; nose.data.materials.append(
 # nose material switches: body -> xray at 50.0 s
 nose2 = nose.copy(); nose2.data = nose.data.copy(); coll().objects.link(nose2); nose2.data.materials[0] = xray; nose2.parent = FT
 show(nose2, 50.0); nose.hide_render = False; nose.keyframe_insert('hide_render', frame=F(50.0) - 1); nose.hide_render = True; nose.keyframe_insert('hide_render', frame=F(50.0))
-key_input(XS.inputs[1], 50.0, 0.0); key_input(XS.inputs[1], 50.5, 9.0)
+key_input(XS.inputs[1], 50.0, 0.0); key_input(XS.inputs[1], 50.5, 2.2)
+# x-ray wire grid over the see-through nose
+wirem = emit_mat('xwire', (0.4, 0.85, 1.0), 0.0)
+nose3 = nose.copy(); nose3.data = nose.data.copy(); coll().objects.link(nose3); nose3.data.materials[0] = wirem; nose3.parent = FT
+wf = nose3.modifiers.new('wire', 'WIREFRAME'); wf.thickness = 0.0035; wf.use_relative_offset = False
+nose3.scale = (0.08, 0.162, 0.085)
+show(nose3, 50.0)
+emis_fade(wirem, 50.0, 50.4, 0.0, 5.0)
 # radar inside: dish + box, glowing green
 radm = emit_mat('radar', (0.3, 1.0, 0.45), 0.0)
 bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.05, location=(0, 0.42, 0)); dish = bpy.context.object
 dish.scale = (1, 0.35, 1); dish.data.materials.append(radm); dish.parent = FT
+dish.rotation_euler = (0, 0, 0); dish.keyframe_insert('rotation_euler', frame=F(50.2))
+dish.rotation_euler = (0, 0, math.radians(50)); dish.keyframe_insert('rotation_euler', frame=F(50.9))
+dish.rotation_euler = (0, 0, math.radians(-50)); dish.keyframe_insert('rotation_euler', frame=F(51.6))
+dish.rotation_euler = (0, 0, math.radians(30)); dish.keyframe_insert('rotation_euler', frame=F(52.3))
+# cables from the set back to the cockpit
+for k in range(3):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.003, depth=0.14, location=(-0.012 + k * 0.012, 0.25, -0.02), rotation=(math.radians(90), 0, 0)); cb_ = bpy.context.object; cb_.data.materials.append(radm); cb_.parent = FT
 bpy.ops.mesh.primitive_cube_add(size=0.05, location=(0, 0.33, -0.01)); bx = bpy.context.object; bx.data.materials.append(radm); bx.parent = FT
 emis_fade(radm, 50.2, 50.7, 0.0, 6.0)
 # arrow aerials on the nose (the real Mk IV had them)

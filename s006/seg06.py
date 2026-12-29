@@ -95,8 +95,8 @@ for lv in range(6):
 bpy.ops.mesh.primitive_cube_add(size=1, location=(2.35, 9.5, zq(0, 9.5) + 1.3)); bk = bpy.context.object
 bk.scale = (0.1, 3.6, 2.6); bk.data.materials.append(shelf)
 # end of the street: a stall with a tray of carrot fudge
-fud = mat('fudge', (0.82, 0.42, 0.12), 0.45)
-noise_color(fud, 40, (0.72, 0.34, 0.08), (0.92, 0.52, 0.18), 0.4)
+fud = mat('fudge', (0.72, 0.32, 0.08), 0.3)
+noise_color(fud, 40, (0.42, 0.16, 0.035), (0.62, 0.28, 0.07), 0.5)
 tray = mat('tray', (0.6, 0.6, 0.62), 0.25, 1.0)
 paperw = mat('wrap', (0.92, 0.88, 0.8), 0.8)
 ty = 16.5; tz = zq(0, ty) + 0.9
@@ -111,6 +111,23 @@ for i in range(7):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.36 + i * 0.12, ty - 0.22 + j * 0.11, tz + 0.085)); c = bpy.context.object
         c.scale = (0.1, 0.09, 0.07); c.rotation_euler.z = random.uniform(-.06, .06); c.data.materials.append(fud)
         bv = c.modifiers.new('bv', 'BEVEL'); bv.width = 0.012; bv.segments = 2
+# the fudge stall's shop front behind the tray: striped awning + back board + shopkeeper
+awn = bpy.data.materials.new('awning'); awn.use_nodes = True
+_n = awn.node_tree; _b = _n.nodes['Principled BSDF']
+_w = _n.nodes.new('ShaderNodeTexWave'); _w.wave_type = 'BANDS'; _w.inputs['Scale'].default_value = 4.0; _w.bands_direction = 'X'
+_r = _n.nodes.new('ShaderNodeValToRGB'); _r.color_ramp.interpolation = 'CONSTANT'
+_r.color_ramp.elements[0].color = (0.95, 0.4, 0.06, 1); _r.color_ramp.elements[1].position = 0.5; _r.color_ramp.elements[1].color = (0.95, 0.92, 0.85, 1)
+_n.links.new(_w.outputs['Fac'], _r.inputs['Fac']); _n.links.new(_r.outputs['Color'], _b.inputs['Base Color'])
+bpy.ops.mesh.primitive_plane_add(size=1, location=(0, ty + 1.3, tz + 1.9), rotation=(math.radians(60), 0, 0)); aw = bpy.context.object
+aw.scale = (3.2, 1.2, 1); aw.data.materials.append(awn)
+board = mat('board', (0.25, 0.12, 0.06), 0.7)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, ty + 1.9, tz + 0.8)); bd = bpy.context.object; bd.scale = (3.2, 0.1, 3.2); bd.data.materials.append(board)
+for i in range(6):
+    for j in range(3):
+        inst(JAR, (-1.2 + i * 0.48, ty + 1.75, tz + 0.1 + j * 0.45), (0, 0, 0), 1.6)
+stall_l = area((0.3, ty - 1.2, tz + 1.6), (math.radians(40), 0, 0), 160, 1.6, (1.0, 0.82, 0.6))
+SK = figure('keeper', 'stand', 'dress', skin=(0.75, 0.58, 0.47), cloth=(0.9, 0.88, 0.82), cloth2=(0.4, 0.25, 0.15), hat='bun', height=1.6)
+inst(SK, (0.55, ty + 0.9, zq(0.55, ty + 0.9)), (0, 0, math.pi))
 # a few shoppers
 people = [figure('sh%d' % i, p, o, skin=(0.75, 0.58, 0.47), cloth=c, hat=h, height=1.65)
           for i, (p, o, c, h) in enumerate([('walk', 'coat', (0.25, 0.22, 0.3), 'cap'), ('stand', 'dress', (0.45, 0.2, 0.18), 'bun'), ('walk', 'coat', (0.3, 0.3, 0.26), None), ('reach', 'dress', (0.2, 0.3, 0.4), 'bun')])]
@@ -120,11 +137,11 @@ for k in range(10):
         continue
     o = inst(random.choice(people), (x, y, zq(x, y)), (0, 0, random.choice((0, math.pi)) + random.uniform(-.4, .4)))
 # ---- daylight: soft grey-blue wartime sky
-gradient_world((0.3, 0.42, 0.62), (0.85, 0.82, 0.78), 1.3, z0=-0.02, z1=0.3)
-sun((math.radians(50), 0, math.radians(140)), 3.2, (1.0, 0.92, 0.82), 3)
+gradient_world((0.16, 0.36, 0.82), (1.0, 0.72, 0.45), 1.4, z0=-0.02, z1=0.35)
+sun((math.radians(62), 0, math.radians(150)), 4.2, (1.0, 0.82, 0.6), 2)
 for i in range(10):
     cloud_card((random.uniform(-45, 45), random.uniform(50, 100), random.uniform(6, 24)), (random.uniform(30, 50), random.uniform(6, 11)), 0, i + 60, (1.0, 0.98, 0.95), 1.1, 0.9)
-haze_volume((90, 90, 10), 0.0015, (0.9, 0.92, 1.0), (0, 30, 1))
+haze_volume((90, 90, 10), 0.0012, (1.0, 0.85, 0.7), (0, 30, 1))
 # ---- camera: high over the turning town, swoop into the street, posters (L), jam (R), fudge (ahead)
 cam, tgt = camera(30, fstop=4.0)
 cam_key(cam, tgt, 32.2, (0.0, -21.0, 7.5), (0.0, 8.0, 1.0), 30)
@@ -133,9 +150,10 @@ cam_key(cam, tgt, 34.9, (0.2, 2.0, zq(0, 2) + 1.5), (-2.0, 4.6, zq(0, 5) + 1.3),
 cam_key(cam, tgt, 35.6, (0.4, 3.6, zq(0, 3.6) + 1.45), (-2.0, 5.2, zq(0, 5) + 1.3), 30)
 cam_key(cam, tgt, 36.15, (0.4, 7.6, zq(0, 7.6) + 1.3), (2.0, 9.3, zq(0, 9.5) + 1.2), 32)
 cam_key(cam, tgt, 36.95, (0.5, 8.4, zq(0, 8.4) + 1.25), (2.0, 9.8, zq(0, 9.5) + 1.1), 32)
-cam_key(cam, tgt, 37.45, (0.0, 14.6, tz + 0.75), (0.0, ty, tz), 34)
-cam_key(cam, tgt, 38.7, (0.0, 15.2, tz + 0.6), (0.0, ty, tz), 36)
+cam_key(cam, tgt, 37.45, (0.0, 15.35, tz + 0.95), (0.0, ty + 0.1, tz + 0.05), 34)
+cam_key(cam, tgt, 38.7, (0.0, 15.6, tz + 0.75), (0.0, ty + 0.1, tz + 0.05), 36)
 ease_all()
 setup_render(F0, F1, spp=28)
+scene().render.motion_blur_shutter = 0.12
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'renders', 'frames')
 run(F0, F1, OUT)
