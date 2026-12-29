@@ -150,7 +150,7 @@ FF = area((0, -4, 4), (math.radians(30), 0, 0), 45, 8, (1.0, 0.85, 0.7))  # soft
 key_val(FF.data, 'energy', 3.55, 45); key_val(FF.data, 'energy', 4.4, 0)
 for k, p in enumerate(LAMPS):
     tt = 3.75 + (k % 9) * 0.07
-    key_val(p.data, 'energy', tt, 0.0); key_val(p.data, 'energy', tt + 0.12, random.uniform(70, 110))
+    key_val(p.data, 'energy', tt, 0.0); key_val(p.data, 'energy', tt + 0.12, random.uniform(120, 170))
     lin = p.data.animation_data
 KY = area((0, -7, -8.5), (math.radians(75), 0, 0), 0, 10, (1.0, 0.6, 0.35))
 key_val(KY.data, 'energy', 3.6, 0); key_val(KY.data, 'energy', 4.6, 60)

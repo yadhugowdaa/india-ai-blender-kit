@@ -9,8 +9,8 @@ F0, F1 = 180, 322
 reset()
 random.seed(22)
 # ---- hall: 12 m wide, 40 m long (along +Y), 5 m high
-soilw = mat('wall', (0.2, 0.14, 0.1), 0.95)
-noise_color(soilw, 1.6, (0.09, 0.07, 0.06), (0.26, 0.2, 0.16), 0.6)
+soilw = mat('wall', (0.42, 0.1, 0.07), 0.9)
+noise_color(soilw, 1.6, (0.22, 0.05, 0.035), (0.48, 0.12, 0.07), 0.6)
 conc = mat('floor', (0.3, 0.28, 0.27), 0.7)
 noise_color(conc, 4, (0.17, 0.16, 0.16), (0.34, 0.32, 0.3), 0.15)
 beam = mat('beam', (0.22, 0.14, 0.08), 0.8)
@@ -92,10 +92,10 @@ for tx in (-3.2, 0.0, 3.2):
         bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.32, radius2=0.08, depth=0.25, location=(tx, y, 3.4)); sh = bpy.context.object; sh.data.materials.append(shade)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.08, location=(tx, y, 3.27)); bb = bpy.context.object; bb.data.materials.append(bulb)
         bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.01, depth=HH - 3.5, location=(tx, y, 3.5 + (HH - 3.5) / 2)); bpy.context.object.data.materials.append(shade)
-        point((tx, y, 3.1), 70, (1.0, 0.62, 0.35), 0.15)
+        point((tx, y, 3.1), 110, (1.0, 0.58, 0.3), 0.15)
 spot((0, PILE_Y, HH - 0.3), (0, 0, 0), 900, (1.0, 0.75, 0.5), 55, 0.6)  # pile light from the skylight
 area((0, 18, HH - 0.5), (0, 0, 0), 150, 10, (0.6, 0.65, 0.8))
-haze_volume((HW - 0.2, HL - 0.2, HH - 0.2), 0.006, (1.0, 0.85, 0.75), (0, HL / 2, HH / 2))
+haze_volume((HW - 0.2, HL - 0.2, HH - 0.2), 0.012, (1.0, 0.7, 0.55), (0, HL / 2, HH / 2))
 gradient_world((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.0)
 # ---- camera: comes out of the soil wall at the near end, glides down the middle aisle at eye level, rises to the pile
 cam, tgt = camera(30, fstop=4.0)
