@@ -221,16 +221,19 @@ def set_mat_index(bm, verts, idx):
 
 # --- carrot leaf tuft (above ground)
 def tuft_src(leaf):
+    """feathery carrot top: thin stems with many small leaflets"""
     bm = bmesh.new()
-    for k in range(11):
-        a = k * 2 * math.pi / 11 + random.uniform(-.25, .25)
-        tilt = random.uniform(0.15, 0.6)
-        L = random.uniform(0.3, 0.48)
-        add_cone(bm, 0.012, 0.0, L, T(0.02 * math.cos(a), 0.02 * math.sin(a), L * 0.45) @ RZ(a) @ RY(tilt), seg=4)
-        # flat feathery leaf blade near the tip
-        add_cone(bm, 0.045, 0.0, L * 0.45, T(0.02 * math.cos(a) + math.sin(tilt) * L * 0.62 * math.cos(a), 0.02 * math.sin(a) + math.sin(tilt) * L * 0.62 * math.sin(a), L * 0.78) @ RZ(a) @ RY(tilt) @ Matrix.Diagonal((1, 0.25, 1, 1)), seg=6)
+    for k in range(9):
+        a = k * 2 * math.pi / 9 + random.uniform(-.25, .25)
+        tilt = random.uniform(0.2, 0.65)
+        L = random.uniform(0.3, 0.46)
+        M = RZ(a) @ RY(tilt)
+        add_cone(bm, 0.008, 0.003, L, M @ T(0, 0, L / 2), seg=4)
+        for j in range(5):
+            u = 0.35 + j * 0.14
+            for sd in (-1, 1):
+                add_cone(bm, 0.018, 0.0, 0.09 * (1.1 - u * 0.5), M @ T(0, 0, L * u) @ RX(sd * 0.9) @ T(0, 0, 0.04) @ Matrix.Diagonal((1, 0.3, 1, 1)), seg=4)
     o = mesh_obj('tuft', bm, [leaf])
-    smooth(o.data)
     hide_src(o)
     return o
 
@@ -418,7 +421,7 @@ def sky_world(name='sky', elev=6, rot=0, strength=0.4, air=2.5, dust=4.0):
     bg.inputs['Strength'].default_value = strength
     return w, sky, bg
 
-def gradient_world(top, horizon, strength=1.0, name='grad'):
+def gradient_world(top, horizon, strength=1.0, name='grad', z0=-0.05, z1=0.28):
     """vertical gradient sky (by view direction z)."""
     w = bpy.data.worlds.new(name)
     scene().world = w
@@ -428,8 +431,8 @@ def gradient_world(top, horizon, strength=1.0, name='grad'):
     sep = nt.nodes.new('ShaderNodeSeparateXYZ')
     nt.links.new(tc.outputs['Generated'], sep.inputs[0])
     mr = nt.nodes.new('ShaderNodeMapRange')
-    mr.inputs['From Min'].default_value = -0.05
-    mr.inputs['From Max'].default_value = 0.6
+    mr.inputs['From Min'].default_value = z0
+    mr.inputs['From Max'].default_value = z1
     nt.links.new(sep.outputs['Z'], mr.inputs['Value'])
     cr = nt.nodes.new('ShaderNodeValToRGB')
     cr.color_ramp.elements[0].color = (*horizon, 1)
@@ -774,8 +777,8 @@ def cloud_card(loc, size, rot_z=0.0, seed=0, col=(1, 1, 1), bright=1.0, alpha=0.
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
     nt.links.new(n.outputs['Fac'], mul.inputs[0]); nt.links.new(g.outputs['Fac'], mul.inputs[1])
     cr = nt.nodes.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].position = 0.12
-    cr.color_ramp.elements[1].position = 0.42
+    cr.color_ramp.elements[0].position = 0.3
+    cr.color_ramp.elements[1].position = 0.55
     nt.links.new(mul.outputs[0], cr.inputs['Fac'])
     am = nt.nodes.new('ShaderNodeMath'); am.operation = 'MULTIPLY'; am.inputs[1].default_value = alpha
     nt.links.new(cr.outputs['Color'], am.inputs[0])

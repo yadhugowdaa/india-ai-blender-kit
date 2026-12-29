@@ -23,7 +23,7 @@ vg.add([v.index for v in P.data.vertices if v.co.z > R - 9 and v.co.y > -0.1], 1
 if not os.environ.get('NOGRASS') and grass_hair(P, grass, 400000, 0.11):
     P.particle_systems[0].vertex_group_density = 'top'
 
-leaf = mat('leaf', (0.16, 0.48, 0.07), 0.6)
+leaf = mat('leaf', (0.22, 0.55, 0.08), 0.55)
 orange = mat('carrot', (0.85, 0.25, 0.02), 0.45)
 TU = tuft_src(leaf)
 CA = carrot_src(orange, leaf, 0.42, 0.055)
@@ -99,11 +99,11 @@ for row in range(1, 46):
 # mom + kid on the crest (stylised 3D figures)
 MOM = figure('mom', 'reach', 'dress', skin=(0.5, 0.31, 0.2), cloth=(0.55, 0.06, 0.08), cloth2=(0.35, 0.05, 0.06), hat='bun', height=1.6)
 KID = figure('kid', 'stand', 'none', skin=(0.5, 0.31, 0.2), cloth=(0.95, 0.78, 0.25), cloth2=(0.12, 0.2, 0.42), height=1.05)
-ml, mr = on_planet(R, 0.55, 6.0); kl, kr = on_planet(R, 1.25, 6.2)
+ml, mr = on_planet(R, 0.35, 6.0); kl, kr = on_planet(R, 1.55, 6.0)
 mom = inst(MOM, ml, mr); kid = inst(KID, kl, kr)
-mom.rotation_euler.z = math.radians(-100); kid.rotation_euler.z = math.radians(75)
+mom.rotation_euler.z = math.radians(80); kid.rotation_euler.z = math.radians(-85)
 # the carrot mom pulls up (0.4 -> 1.7 s) and holds out
-hx, hy = 0.95, 6.05
+hx, hy = 0.85, 5.95
 pc = inst(CA, (hx, hy, surf_z(R, hx, hy) - 0.2), (0, 0, 0), 1.25)
 pc.keyframe_insert('location', frame=F(0.4))
 pc.location = (hx, hy, surf_z(R, hx, hy) + 0.95)
@@ -118,12 +118,12 @@ for (cx, za, zb) in cells:
         w_ = random.choice(WK)
         o = inst(w_, (cx + random.choice((-0.48, 0.48)), 0.85, za + 0.0), (0, 0, random.uniform(-0.6, 0.6)), min(1.0, (zb - za) / 2.0))
 # clouds behind the horizon
-for i in range(9):
-    cloud_card((random.uniform(-40, 40), random.uniform(70, 130), random.uniform(4, 30)), (random.uniform(25, 50), random.uniform(8, 14)), 0, i, (1.0, 0.93, 0.85), 1.2, 0.85)
+for i in range(7):
+    cloud_card((random.uniform(-45, 45), random.uniform(60, 110), random.uniform(4, 16)), (random.uniform(30, 55), random.uniform(7, 12)), 0, i, (1.0, 0.92, 0.84), 1.3, 0.9)
 
 # ---- light: morning backlight -> cold 1940 underground on "war lie"
-w, cr_sky, bg = gradient_world((0.22, 0.42, 0.85), (1.0, 0.76, 0.55), 1.3)
-S = sun((math.radians(-80), 0, math.radians(8)), 4.5, (1.0, 0.8, 0.58), 2)
+w, cr_sky, bg = gradient_world((0.16, 0.36, 0.9), (1.0, 0.74, 0.5), 1.5, z0=-0.03, z1=0.16)
+S = sun((math.radians(-74), 0, math.radians(38)), 4.5, (1.0, 0.8, 0.58), 2)
 key_val(S.data, 'energy', 3.55, 4.5); key_val(S.data, 'energy', 4.55, 3.0)
 key_input(bg.inputs['Strength'], 3.55, 1.0); key_input(bg.inputs['Strength'], 4.55, 0.75)
 FL = area((0, -9, -6), (math.radians(90), 0, 0), 0, 18, (0.5, 0.62, 1.0))
@@ -136,17 +136,17 @@ for k, p in enumerate(LAMPS):
     lin = p.data.animation_data
 KY = area((0, -7, -8.5), (math.radians(75), 0, 0), 0, 10, (1.0, 0.6, 0.35))
 key_val(KY.data, 'energy', 3.6, 0); key_val(KY.data, 'energy', 4.6, 60)
-haze_volume((80, 80, 14), 0.0035, (1.0, 0.9, 0.8), (0, 40, 3))
+haze_volume((90, 90, 8), 0.0012, (1.0, 0.9, 0.8), (0, 45, -1))
 
 # dive target: a cell in tier 3 near the centre
 c3 = min([c for c in cells if -7.0 < c[2] < -5.0], key=lambda c: abs(c[0]))
 CELLX, CELLZ = c3[0] + 0.45, (c3[1] + c3[2]) / 2
 # ---- camera
-cam, tgt = camera(42, fstop=2.8)
+cam, tgt = camera(30, fstop=2.8)
 z6 = surf_z(R, 1, 6)
-cam_key(cam, tgt, 0.0, (-0.5, 0.4, 1.6), (1.0, 6.0, z6 + 0.75), 40)
-cam_key(cam, tgt, 1.6, (-0.3, 1.3, 1.45), (1.05, 6.0, z6 + 0.85), 40)
-cam_key(cam, tgt, 3.25, (-0.15, 1.9, 1.4), (1.05, 6.0, z6 + 0.9), 40)
+cam_key(cam, tgt, 0.0, (-1.3, 0.35, 1.05), (0.9, 6.0, z6 + 1.6), 30)
+cam_key(cam, tgt, 1.6, (-1.0, 1.0, 1.0), (0.95, 6.0, z6 + 1.5), 30)
+cam_key(cam, tgt, 3.25, (-0.8, 1.4, 0.98), (0.95, 6.0, z6 + 1.45), 30)
 cam_key(cam, tgt, 3.9, (0.0, -5.5, 3.0), (0.5, 3.0, -0.8), 34)
 cam_key(cam, tgt, 4.6, (0.0, -19.0, 0.6), (0.0, 2.0, -4.6), 32)
 cam_key(cam, tgt, 5.5, (0.15, -10.5, -4.6), (0.1, 0.0, -5.7), 30)
@@ -157,6 +157,6 @@ cam.data.dof.keyframe_insert('aperture_fstop', frame=F(3.3))
 cam.data.dof.aperture_fstop = 8.0
 cam.data.dof.keyframe_insert('aperture_fstop', frame=F(4.4))
 
-setup_render(F0, F1, spp=48)
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'renders', 'frames')
+setup_render(F0, F1, spp=28)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'renders', 'frames')
 run(F0, F1, OUT)
