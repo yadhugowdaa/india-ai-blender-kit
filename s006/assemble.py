@@ -40,6 +40,8 @@ if all(os.path.exists(os.path.join(FX, 'f%04d.jpg' % f)) for f in range(X0, X1 +
     print('XFADE on')
 snd = strips.new_sound('voice', WAV, 3, 0)
 r = sc.render
+if hasattr(r.image_settings, 'media_type'):
+    r.image_settings.media_type = 'VIDEO'
 r.image_settings.file_format = 'FFMPEG'
 r.ffmpeg.format = 'MPEG4'
 r.ffmpeg.codec = 'H264'
