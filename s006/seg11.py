@@ -128,5 +128,5 @@ if True:
         os.environ['FRANGE'] = '%d-%d' % (G0, G1)
         run(G0, G1, OUT)
         os.environ['FRANGE'] = '%d-%d' % (X0, G0 - 1)
-        os.environ['OUTDIR'] = os.path.join(HERE, '..', '..', 'renders', 'frames_x')
+        os.environ['OUTDIR'] = os.environ.get('S006_FXDIR', os.path.join(HERE, '..', '..', 'renders', 'frames_x'))
         run(X0, G0 - 1, OUT)

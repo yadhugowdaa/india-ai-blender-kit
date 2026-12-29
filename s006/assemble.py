@@ -2,9 +2,9 @@
 import bpy, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.dirname(os.path.dirname(HERE))
-FR = os.path.join(BASE, 'renders', 'frames')
-FX = os.path.join(BASE, 'renders', 'frames_x')
-OUT = os.path.join(BASE, 'renders', 'S006-full.mp4')
+FR = os.environ.get('S006_FRAMES', os.path.join(BASE, 'renders', 'frames'))
+FX = os.environ.get('S006_FX', os.path.join(BASE, 'renders', 'frames_x'))
+OUT = os.environ.get('S006_OUT', os.path.join(BASE, 'renders', 'S006-full.mp4'))
 WAV = os.path.join(HERE, 'S006_voiceover_shubham_full.mp3')
 LAST = 2135
 X0, X1 = 1992, 1997
@@ -13,7 +13,7 @@ if missing:
     print('ASSEMBLE ABORT missing frames', len(missing), missing[:20])
     sys.exit(1)
 sc = bpy.context.scene
-sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1080, 1920, 100
+sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1080, 1920, int(os.environ.get('S006_PCT', 100))
 sc.render.fps = 30
 sc.frame_start, sc.frame_end = 0, LAST
 sc.sequence_editor_create()

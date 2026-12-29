@@ -76,7 +76,7 @@ def setup_render(f0, f1, spp=48, pct=100, blur=True):
     except Exception:
         pass
     sc.render.resolution_x, sc.render.resolution_y = W, H
-    sc.render.resolution_percentage = pct
+    sc.render.resolution_percentage = int(os.environ.get('S006_PCT', pct))
     sc.render.use_motion_blur = blur
     sc.render.motion_blur_shutter = 0.35
     sc.view_settings.view_transform = 'AgX'
