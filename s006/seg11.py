@@ -58,8 +58,8 @@ if True:
     sys.argv = _argv
     # frames before G0 go to a side folder; assemble.py blends them over seg10's last frames
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    if argv and argv[0] != 'render':
-        run(X0, G1, OUT)
+    if (argv and argv[0] != 'render') or os.environ.get('FRANGE'):
+        run(X0, G1, OUT)      # stills, or an explicit FRANGE (tests)
     else:
         os.environ['FRANGE'] = '%d-%d' % (G0, G1)
         run(G0, G1, OUT)
