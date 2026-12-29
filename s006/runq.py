@@ -30,6 +30,7 @@ def ready():
         return []
     return [l.strip() for l in open(p) if l.strip() and not l.startswith('#')]
 done = set()
+fails = {}
 log('RUNQ START', EXE)
 idle = 0
 while True:
@@ -47,6 +48,9 @@ while True:
         if r.returncode == 0:
             done.add(seg)
         else:
+            fails[seg] = fails.get(seg, 0) + 1
+            if fails[seg] >= 3:
+                log('GIVING UP on', seg, '(3 failures) - moving on'); done.add(seg)
             time.sleep(30)
         continue
     if 'assemble' in ready() and 'assemble' not in done:

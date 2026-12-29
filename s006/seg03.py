@@ -16,7 +16,7 @@ P = planet(R, grass, soil, cut=False, segs=256)
 # ---- the town: houses on the curve, windows lit, then a dark wave rolls over
 brick = mat('brick', (0.32, 0.16, 0.11), 0.85)
 noise_color(brick, 40, (0.2, 0.09, 0.06), (0.38, 0.2, 0.13), 0.25)
-roof = mat('roof', (0.08, 0.08, 0.09), 0.7)
+roof = mat('roof', (0.03, 0.03, 0.035), 0.7)
 win = bpy.data.materials.new('win'); win.use_nodes = True
 nt = win.node_tree; wb = bsdf(win)
 wb.inputs['Base Color'].default_value = (0.05, 0.04, 0.03, 1)
@@ -82,12 +82,19 @@ trn = bnt.nodes.new('ShaderNodeBsdfTransparent'); em = bnt.nodes.new('ShaderNode
 em.inputs['Color'].default_value = (0.75, 0.82, 1.0, 1)
 gtc = bnt.nodes.new('ShaderNodeTexCoord'); gsep = bnt.nodes.new('ShaderNodeSeparateXYZ')
 bnt.links.new(gtc.outputs['Generated'], gsep.inputs[0])
-gmr = bnt.nodes.new('ShaderNodeMapRange'); gmr.inputs['To Min'].default_value = 0.45; gmr.inputs['To Max'].default_value = 0.0
+gmr = bnt.nodes.new('ShaderNodeMapRange'); gmr.inputs['To Min'].default_value = 0.6; gmr.inputs['To Max'].default_value = 0.0
 bnt.links.new(gsep.outputs['Z'], gmr.inputs['Value'])
 BEAMS = bnt.nodes.new('ShaderNodeValue'); BEAMS.outputs[0].default_value = 1.0
 bm2 = bnt.nodes.new('ShaderNodeMath'); bm2.operation = 'MULTIPLY'
 bnt.links.new(gmr.outputs['Result'], bm2.inputs[0]); bnt.links.new(BEAMS.outputs[0], bm2.inputs[1])
-bnt.links.new(bm2.outputs[0], em.inputs['Strength'])
+lw = bnt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
+inv = bnt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+bnt.links.new(lw.outputs['Facing'], inv.inputs[1])
+pw_ = bnt.nodes.new('ShaderNodeMath'); pw_.operation = 'POWER'; pw_.inputs[1].default_value = 2.5
+bnt.links.new(inv.outputs[0], pw_.inputs[0])
+bm3 = bnt.nodes.new('ShaderNodeMath'); bm3.operation = 'MULTIPLY'
+bnt.links.new(bm2.outputs[0], bm3.inputs[0]); bnt.links.new(pw_.outputs[0], bm3.inputs[1])
+bnt.links.new(bm3.outputs[0], em.inputs['Strength'])
 bnt.links.new(trn.outputs[0], add.inputs[0]); bnt.links.new(em.outputs[0], add.inputs[1]); bnt.links.new(add.outputs[0], bo_.inputs['Surface'])
 for i, (x, y) in enumerate([(-7, 6), (-3, 12), (4, 4), (8, 10), (-10, 13), (6, 15)]):
     loc, rot = on_planet(R, x, y, 0.1)
@@ -123,13 +130,13 @@ moon.data.materials.append(emit_mat('moon', (0.95, 0.95, 1.0), 6))
 sun((math.radians(-60), 0, math.radians(-25)), 0.08, (0.6, 0.7, 1.0), 1)
 for i in range(6):
     cloud_card((random.uniform(-40, 40), random.uniform(50, 100), random.uniform(10, 30)), (random.uniform(30, 50), random.uniform(6, 10)), 0, i + 10, (0.25, 0.28, 0.38), 0.35, 0.8)
-haze_volume((90, 90, 10), 0.002, (0.7, 0.75, 0.9), (0, 30, 1))
+haze_volume((90, 90, 14), 0.003, (0.7, 0.75, 0.9), (0, 30, 3))
 # ---- camera: rises from behind a chimney, then a slow push toward the town
 cam, tgt = camera(28, fstop=5.6)
 cam_key(cam, tgt, 10.75, (0.3, -14.0, -1.2), (0.3, 4.0, 1.0), 28)
-cam_key(cam, tgt, 12.2, (0.2, -21.0, 3.2), (0.2, 10.0, 7.5), 28)
-cam_key(cam, tgt, 15.5, (0.0, -19.5, 3.6), (0.0, 10.0, 7.0), 28)
-cam_key(cam, tgt, 18.1, (0.0, -18.0, 4.0), (0.0, 10.0, 6.5), 28)
+cam_key(cam, tgt, 12.2, (0.2, -19.0, 1.6), (0.2, 10.0, 6.5), 28)
+cam_key(cam, tgt, 15.5, (0.0, -17.5, 1.9), (0.0, 10.0, 6.2), 28)
+cam_key(cam, tgt, 18.1, (0.0, -16.0, 2.2), (0.0, 10.0, 6.0), 28)
 ease_all()
 setup_render(F0, F1, spp=28)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'renders', 'frames')

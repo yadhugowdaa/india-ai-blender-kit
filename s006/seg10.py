@@ -1,0 +1,117 @@
+# SEG10  60.70-66.60 s (f1821-1997)  the secret: hangar doors shut on the radar plane; then the crowd on the curved street cheers a giant carrot on a stage
+import bpy, sys, os, math, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import importlib, kit, bmesh; importlib.reload(kit)
+from kit import *
+from mathutils import Vector
+
+F0, F1 = 1821, 1997
+reset()
+random.seed(1010)
+R = 26.0
+grass = mat('grass', (0.05, 0.07, 0.06), 0.9)
+soil = mat('soil', (0.05, 0.04, 0.03), 0.95)
+P = planet(R, grass, soil, cut=False)
+# ---- hangar at the near edge (y -3..3), doors facing -Y
+corr = mat('corrugated', (0.28, 0.3, 0.28), 0.6, 0.6)
+tc_ = corr.node_tree.nodes.new('ShaderNodeTexCoord'); wv = corr.node_tree.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 40
+corr.node_tree.links.new(tc_.outputs['Object'], wv.inputs['Vector'])
+bmp = corr.node_tree.nodes.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value = 0.4
+corr.node_tree.links.new(wv.outputs['Fac'], bmp.inputs['Height']); corr.node_tree.links.new(bmp.outputs['Normal'], bsdf(corr).inputs['Normal'])
+hz = surf_z(R, 0, -6.5)
+bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=4.0, depth=9.0, location=(0, -11.0, hz), rotation=(math.radians(90), 0, 0)); hg = bpy.context.object
+hg.data.materials.append(corr)
+# open front: delete faces facing -Y
+bm = bmesh.new(); bm.from_mesh(hg.data)
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z > 0.9], context='FACES')
+bm.to_mesh(hg.data); bm.free()
+inner = mat('inner', (0.12, 0.12, 0.12), 0.8)
+# the plane inside with a canvas cover dropping on the nose
+body = mat('rafbody', (0.1, 0.11, 0.1), 0.4, 0.25)
+FS = fighter_src(body)
+FT = inst(FS, (0, -10.5, hz + 0.8), (0, 0, math.radians(180)), 5.0)
+canvas = mat('canvas', (0.42, 0.38, 0.28), 0.95)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.0, location=(0, -12.9, hz + 3.0)); cv = bpy.context.object
+cv.scale = (0.6, 0.9, 0.5); cv.data.materials.append(canvas)
+cv.keyframe_insert('location', frame=F(60.9)); cv.location = (0, -12.85, hz + 0.85); cv.keyframe_insert('location', frame=F(61.6))
+# sliding doors with SECRET stencil
+doorm = mat('door', (0.22, 0.24, 0.22), 0.6, 0.5)
+doors = []
+for sx in (-1, 1):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * 6.0, -15.55, hz + 1.9)); d = bpy.context.object
+    d.scale = (4.0, 0.12, 3.8); d.data.materials.append(doorm)
+    d.keyframe_insert('location', frame=F(61.8)); d.location = (sx * 2.0, -15.55, hz + 1.9); d.keyframe_insert('location', frame=F(63.0))
+    doors.append(d)
+st, sm = text('SECRET', 0.85, (0, -15.7, hz + 2.2), col=(0.95, 0.85, 0.75), es=0.0, bold=True)
+emis_fade(sm, 63.0, 63.2, 0.0, 1.6)
+show(st, 63.0)
+# ---- the crowd street on the crest, stage with a giant carrot
+cobble = mat('street', (0.3, 0.29, 0.28), 0.8)
+for k in range(14):
+    loc, rot = on_planet(R, 0, -1 + k * 2.0, 0.012)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot); s_ = bpy.context.object
+    s_.scale = (7.0, 2.08, 1); s_.data.materials.append(cobble)
+brick = mat('brick', (0.3, 0.17, 0.12), 0.85)
+roof = mat('roof', (0.1, 0.1, 0.11), 0.7)
+win = mat('win', (0.9, 0.6, 0.3), 0.5, emis=(1.0, 0.65, 0.3), es=2.0)
+HS = [house_src(brick, roof, win, w, d, h) for (w, d, h) in [(1.2, 1.1, 1.8), (1.5, 1.1, 2.2), (1.0, 1.0, 2.5)]]
+for yy in [i * 1.6 for i in range(-1, 16)]:
+    for sx in (-1, 1):
+        for j in range(3):
+            loc, rot = on_planet(R, sx * (4.4 + j * 1.6), yy, 0)
+            o = inst(random.choice(HS), loc, rot); o.rotation_euler.z += (math.pi / 2) * sx
+SY = 16.0
+sz = surf_z(R, 0, SY)
+stage = mat('stage', (0.35, 0.12, 0.08), 0.7)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, SY, sz + 0.5)); stg = bpy.context.object; stg.scale = (6, 3, 1.0); stg.data.materials.append(stage)
+gold = mat('gold', (1.0, 0.75, 0.3), 0.25, 1.0)
+bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.9, depth=0.8, location=(0, SY, sz + 1.4)); pod = bpy.context.object; pod.data.materials.append(gold)
+orange = mat('carrot', (0.92, 0.32, 0.03), 0.4)
+noise_color(orange, 6, (0.8, 0.25, 0.02), (1.0, 0.42, 0.06), 0.35)
+leaf = mat('leaf', (0.2, 0.5, 0.08), 0.6)
+CA = carrot_src(orange, leaf, 0.5, 0.07)
+CS = 7.5   # 7.5 m hero carrot, tip resting on the podium like a trophy
+gc = carrot_hero(orange, leaf, CS, CS * 0.16)
+gc.location = (0, SY, sz + 1.8 + CS)
+red = mat('ribbon', (0.7, 0.05, 0.08), 0.6)
+bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.55, depth=0.08, location=(0, SY - 0.85, sz + 6.6), rotation=(math.radians(90), 0, 0)); md = bpy.context.object; md.data.materials.append(gold)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, SY - 0.82, sz + 7.5)); rb = bpy.context.object; rb.scale = (0.28, 0.02, 1.2); rb.data.materials.append(red)
+# crowd: a few figures, copied thousands of times (like the reference protest)
+crowd_src = [figure('cr%d' % i, p, o, skin=(0.75, 0.58, 0.47), cloth=c, hat=h, height=1.7)
+             for i, (p, o, c, h) in enumerate([('cheer', 'coat', (0.25, 0.22, 0.3), 'cap'), ('cheer', 'dress', (0.45, 0.2, 0.18), 'bun'),
+                                               ('stand', 'coat', (0.3, 0.3, 0.26), None), ('cheer', 'coat', (0.2, 0.25, 0.35), 'cap'),
+                                               ('point', 'dress', (0.2, 0.32, 0.25), 'bun'), ('stand', 'coat', (0.35, 0.25, 0.2), 'cap')])]
+n = 0
+for yy in [1.0 + i * 0.55 for i in range(24)]:
+    for xx in [-3.0 + j * 0.5 for j in range(13)]:
+        if random.random() < 0.15:
+            continue
+        x = xx + random.uniform(-0.18, 0.18); y = yy + random.uniform(-0.18, 0.18)
+        loc, rot = on_planet(R, x, y, 0)
+        o = inst(random.choice(crowd_src), loc, rot, random.uniform(0.92, 1.06))
+        o.rotation_euler.z += math.pi + random.uniform(-0.4, 0.4)
+        n += 1
+print('CROWD', n)
+# ---- light: dusk-blue, spotlight hits the carrot on "carrots"
+gradient_world((0.05, 0.07, 0.16), (0.35, 0.3, 0.38), 1.0, z0=-0.02, z1=0.3)
+sun((math.radians(-60), 0, math.radians(-20)), 0.4, (0.65, 0.72, 1.0), 2)
+SP = spot((0, SY - 14, sz + 10), (math.radians(40), 0, 0), 0, (1.0, 0.85, 0.55), 18, 0.3)
+bpy.context.view_layer.update()
+tr = SP.constraints.new('TRACK_TO'); tr.target = gc; tr.track_axis = 'TRACK_NEGATIVE_Z'; tr.up_axis = 'UP_Y'
+key_val(SP.data, 'energy', 65.7, 0); key_val(SP.data, 'energy', 65.9, 14000)
+wash = area((0, SY - 2.5, sz + 6), (math.radians(-70), 0, 0), 0, 8, (1.0, 0.7, 0.4))
+key_val(wash.data, 'energy', 65.7, 0); key_val(wash.data, 'energy', 66.0, 1100)
+fl = area((0, SY - 9, sz + 3), (math.radians(80), 0, 0), 1500, 4, (1.0, 0.75, 0.5))
+hlight = area((0, -12.5, hz + 3.5), (0, 0, 0), 120, 3, (1.0, 0.85, 0.6))
+haze_volume((40, 60, 16), 0.012, (0.85, 0.8, 0.9), (0, 12, 4))
+# ---- camera: in front of the hangar; after the doors close it rises up over the roof to the crowd street
+cam, tgt = camera(30, fstop=5.6)
+cam_key(cam, tgt, 60.7, (2.4, -21.0, hz + 1.6), (0, -12.5, hz + 1.2), 30)
+cam_key(cam, tgt, 63.3, (1.0, -21.5, hz + 2.0), (0, -15.5, hz + 2.0), 30)
+cam_key(cam, tgt, 64.1, (0.0, -17.0, hz + 7.5), (0, 4.0, 1.0), 30)
+cam_key(cam, tgt, 65.4, (0.0, -2.0, 6.5), (0, SY, sz + 4.5), 30)
+cam_key(cam, tgt, 66.6, (0.0, -0.5, 5.2), (0, SY, sz + 5.6), 30)
+ease_all()
+setup_render(F0, F1, spp=28)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'renders', 'frames')
+run(F0, F1, OUT)

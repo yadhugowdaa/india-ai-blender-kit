@@ -136,19 +136,19 @@ for i in range(14):
 # ---- light: morning backlight -> cold 1940 underground on "war lie"
 w, cr_sky, bg = gradient_world((0.16, 0.36, 0.9), (1.0, 0.72, 0.48), 1.5, z0=-0.02, z1=0.4)
 S = sun((math.radians(72), 0, math.radians(25)), 4.5, (1.0, 0.8, 0.58), 2)
-key_val(S.data, 'energy', 3.55, 4.5); key_val(S.data, 'energy', 4.55, 3.0)
-key_input(bg.inputs['Strength'], 3.55, 1.0); key_input(bg.inputs['Strength'], 4.55, 0.75)
+key_val(S.data, 'energy', 3.55, 4.5); key_val(S.data, 'energy', 4.55, 1.3)
+key_input(bg.inputs['Strength'], 3.55, 1.0); key_input(bg.inputs['Strength'], 4.55, 0.6)
 FL = area((0, -9, -6), (math.radians(90), 0, 0), 0, 18, (0.5, 0.62, 1.0))
 key_val(FL.data, 'energy', 3.4, 0); key_val(FL.data, 'energy', 4.5, 90)
 FF = area((0, -4, 4), (math.radians(30), 0, 0), 120, 8, (1.0, 0.85, 0.7))  # soft front fill for the field
 key_val(FF.data, 'energy', 3.55, 120); key_val(FF.data, 'energy', 4.4, 0)
 for k, p in enumerate(LAMPS):
     tt = 3.75 + (k % 9) * 0.07
-    key_val(p.data, 'energy', tt, 0.0); key_val(p.data, 'energy', tt + 0.12, random.uniform(35, 60))
+    key_val(p.data, 'energy', tt, 0.0); key_val(p.data, 'energy', tt + 0.12, random.uniform(70, 110))
     lin = p.data.animation_data
 KY = area((0, -7, -8.5), (math.radians(75), 0, 0), 0, 10, (1.0, 0.6, 0.35))
 key_val(KY.data, 'energy', 3.6, 0); key_val(KY.data, 'energy', 4.6, 60)
-haze_volume((90, 90, 8), 0.0012, (1.0, 0.9, 0.8), (0, 45, -1))
+haze_volume((90, 90, 24), 0.0010, (1.0, 0.9, 0.8), (0, 45, 7))
 
 # dive target: a cell in tier 3 near the centre
 c3 = min([c for i_, c in enumerate(cells) if -7.0 < c[2] < -5.0 and i_ not in DARK], key=lambda c: abs(c[0]))
@@ -171,6 +171,9 @@ cam.data.dof.keyframe_insert('aperture_fstop', frame=F(3.3))
 cam.data.dof.aperture_fstop = 8.0
 cam.data.dof.keyframe_insert('aperture_fstop', frame=F(4.4))
 
-setup_render(F0, F1, spp=28)
+BUILD_ONLY = bool(os.environ.get('S006_BUILD_ONLY'))
+if not BUILD_ONLY:
+    setup_render(F0, F1, spp=28)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'renders', 'frames')
-run(F0, F1, OUT)
+if not BUILD_ONLY:
+    run(F0, F1, OUT)

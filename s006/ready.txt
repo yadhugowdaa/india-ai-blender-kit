@@ -1,1 +1,1 @@
-# scenes cleared for final render, in order
+# scenes cleared for the overnight render, in order (runq.py reads this)

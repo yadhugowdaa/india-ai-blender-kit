@@ -40,8 +40,8 @@ orange = mat('carrot', (0.88, 0.27, 0.02), 0.45)
 leaf = mat('leaf', (0.16, 0.48, 0.07), 0.6)
 CA = carrot_src(orange, leaf, 0.24, 0.032)
 bm = bmesh.new(); add_cone(bm, 0.13, 0.11, 0.025, T(0, 0, 0.012), seg=20); PL = mesh_obj('plate', bm, [plate_m]); hide_src(PL)
-pilots = [figure('pil%d' % i, 'sit', 'coat', skin=(0.72, 0.55, 0.45), cloth=c, cloth2=(0.15, 0.15, 0.17), hat=h, height=1.7)
-          for i, (c, h) in enumerate([((0.32, 0.3, 0.28), 'cap'), ((0.28, 0.27, 0.27), 'helmet'), ((0.36, 0.33, 0.29), 'cap')])]
+pilots = [figure('pil%d' % i, 'sit', 'coat', skin=(0.72, 0.55, 0.45), cloth=c, cloth2=(0.1, 0.1, 0.12), hair=(0.25, 0.18, 0.1), hat=h, height=1.7)
+          for i, (c, h) in enumerate([((0.17, 0.2, 0.26), 'cap'), ((0.14, 0.16, 0.2), 'helmet'), ((0.2, 0.22, 0.27), 'cap')])]
 for tx in (-3.2, 0.0, 3.2):
     for seg in range(3):
         y0 = 3.0 + seg * 9.5
@@ -94,8 +94,8 @@ for tx in (-3.2, 0.0, 3.2):
         bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.01, depth=HH - 3.5, location=(tx, y, 3.5 + (HH - 3.5) / 2)); bpy.context.object.data.materials.append(shade)
         point((tx, y, 3.1), 70, (1.0, 0.62, 0.35), 0.15)
 spot((0, PILE_Y, HH - 0.3), (0, 0, 0), 900, (1.0, 0.75, 0.5), 55, 0.6)  # pile light from the skylight
-area((0, 18, HH - 0.5), (0, 0, 0), 400, 10, (0.7, 0.72, 0.8))
-haze_volume((HW - 0.2, HL - 0.2, HH - 0.2), 0.02, (1.0, 0.85, 0.75), (0, HL / 2, HH / 2))
+area((0, 18, HH - 0.5), (0, 0, 0), 150, 10, (0.6, 0.65, 0.8))
+haze_volume((HW - 0.2, HL - 0.2, HH - 0.2), 0.006, (1.0, 0.85, 0.75), (0, HL / 2, HH / 2))
 gradient_world((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), 0.0)
 # ---- camera: comes out of the soil wall at the near end, glides down the middle aisle at eye level, rises to the pile
 cam, tgt = camera(30, fstop=4.0)

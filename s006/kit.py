@@ -29,15 +29,35 @@ def setup_render(f0, f1, spp=48, pct=100, blur=True):
     sc.frame_start, sc.frame_end = f0, f1
     sc.render.fps = FPS
     sc.render.engine = 'CYCLES'
+    spp = int(os.environ.get('S006_SPP', spp))
     sc.cycles.samples = spp
     sc.cycles.use_denoising = True
     try:
-        sc.cycles.use_adaptive_sampling = True
-        sc.cycles.adaptive_threshold = 0.03
+        sc.cycles.denoiser = 'OPTIX' if os.name == 'nt' else 'OPENIMAGEDENOISE'
+        sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
     except Exception:
         pass
-    sc.cycles.max_bounces = 6
-    sc.cycles.transparent_max_bounces = 16
+    try:
+        sc.cycles.use_adaptive_sampling = True
+        sc.cycles.adaptive_threshold = 0.04
+    except Exception:
+        pass
+    # speed: stylised scenes don't need deep light paths
+    sc.cycles.max_bounces = 4
+    sc.cycles.diffuse_bounces = 2
+    sc.cycles.glossy_bounces = 2
+    sc.cycles.transmission_bounces = 4
+    sc.cycles.volume_bounces = 0
+    sc.cycles.transparent_max_bounces = 10
+    sc.cycles.caustics_reflective = False
+    sc.cycles.caustics_refractive = False
+    sc.cycles.blur_glossy = 1.0
+    try:
+        sc.cycles.volume_step_rate = 2.0
+        sc.cycles.volume_max_steps = 256
+    except Exception:
+        pass
+    sc.render.use_persistent_data = True   # keep BVH/hair between frames of one run
     try:
         prefs = bpy.context.preferences.addons['cycles'].preferences
         for dt in ('OPTIX', 'CUDA'):
@@ -213,6 +233,21 @@ def RY(a):
 def RZ(a):
     return Matrix.Rotation(a, 4, 'Z')
 
+class Parts:
+    """tag faces by the op that created their verts (bmesh may reorder faces)."""
+    def __init__(self, bm):
+        self.bm = bm; self.cur = 0; self.seen = set(); self.vmat = {}
+    def mark(self, idx):
+        self._flush(); self.cur = idx
+    def _flush(self):
+        for v in self.bm.verts:
+            if v not in self.seen:
+                self.seen.add(v); self.vmat[v] = self.cur
+    def apply(self):
+        self._flush()
+        for f in self.bm.faces:
+            f.material_index = self.vmat.get(f.verts[0], 0)
+
 def set_mat_index(bm, verts, idx):
     vs = set(verts)
     for f in bm.faces:
@@ -249,32 +284,76 @@ def carrot_src(orange, leaf, L=0.5, r=0.06):
     # leaves on top
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    n0 = len(bm.faces)
+    pt = Parts(bm); pt.mark(0); pt._flush(); pt.mark(1)
     for k in range(5):
         a = k * 2 * math.pi / 5
         add_cone(bm, 0.012, 0, L * 0.6, T(0.01 * math.cos(a), 0.01 * math.sin(a), L * 0.28) @ RZ(a) @ RY(0.35), seg=4)
-    bm.faces.ensure_lookup_table()
-    for f in bm.faces[n0:]:
-        f.material_index = 1
+    for f in bm.faces:
+        f.material_index = pt.vmat.get(f.verts[0], 1)
     bm.to_mesh(o.data)
     bm.free()
     hide_src(o)
     return o
 
+
+# --- hero carrot: lathe profile with soft shoulder, growth rings and hair roots, leafy top
+def carrot_hero(orange, leaf, L=1.0, r=0.16, seed=3):
+    rnd = random.Random(seed)
+    bm = bmesh.new()
+    pt = Parts(bm); pt.mark(0)
+    NS, NR = 40, 60
+    rings = []
+    for i in range(NR + 1):
+        t = i / NR                     # 0 = shoulder (top), 1 = tip
+        if t < 0.08:
+            rr = r * math.sin(min(1, t / 0.08) * math.pi / 2) ** 0.6
+        else:
+            rr = r * (1 - (t - 0.08) / 0.92) ** 1.25
+        rr *= 1 + 0.035 * math.sin(t * 70 + rnd.random()) * (t > 0.1)
+        z = -t * L
+        ring = []
+        for j in range(NS):
+            a = j / NS * 2 * math.pi
+            wob = 1 + 0.02 * math.sin(a * 3 + t * 9)
+            ring.append(bm.verts.new((max(rr, 0.0008) * wob * math.cos(a), max(rr, 0.0008) * wob * math.sin(a), z)))
+        rings.append(ring)
+    top = bm.verts.new((0, 0, 0.004))
+    for j in range(NS):
+        bm.faces.new((top, rings[0][(j + 1) % NS], rings[0][j]))
+    for i in range(NR):
+        for j in range(NS):
+            a, b = rings[i][j], rings[i][(j + 1) % NS]
+            c, d = rings[i + 1][(j + 1) % NS], rings[i + 1][j]
+            bm.faces.new((a, b, c, d))
+    pt.mark(1)
+    for k in range(14):
+        a = k / 14 * 2 * math.pi + rnd.uniform(-.2, .2)
+        tilt = rnd.uniform(0.15, 0.55)
+        ln = L * rnd.uniform(0.45, 0.7)
+        M = T(0, 0, 0) @ RZ(a) @ RY(tilt)
+        add_cone(bm, r * 0.06, r * 0.02, ln, M @ T(0, 0, ln / 2), seg=5)
+        for q in range(5):
+            u = 0.35 + q * 0.13
+            for sd in (-1, 1):
+                add_cone(bm, r * 0.11, 0, ln * 0.22, M @ T(0, 0, ln * u) @ RX(sd * 0.9) @ T(0, 0, ln * 0.11), seg=4)
+    pt.apply()
+    o = mesh_obj('carrot_hero', bm, [orange, leaf])
+    smooth(o.data)
+    return o
+
 # --- 1940 bomb, nose down, origin at the TOP (tail)
 def bomb_src(paint, finm, L=1.7, r=0.32):
     bm = bmesh.new()
+    pt = Parts(bm); pt.mark(0)
     add_sphere(bm, 1.0, T(0, 0, -L * 0.56) @ Matrix.Diagonal((r, r, L * 0.42, 1)), 24, 14)
     add_cone(bm, r * 0.88, r * 0.32, L * 0.34, T(0, 0, -L * 0.15), seg=24)
-    n0 = len(bm.faces)
+    pt.mark(1)
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
         add_box(bm, r * 1.0, 0.025, L * 0.2, T(math.cos(a) * r * 0.5, math.sin(a) * r * 0.5, -L * 0.09) @ RZ(a))
     add_cone(bm, r * 1.03, r * 1.03, 0.06, T(0, 0, -L * 0.66), seg=24)
     add_cone(bm, r * 0.62, r * 0.62, 0.05, T(0, 0, -L * 0.02), seg=20)
-    bm.faces.ensure_lookup_table()
-    for f in bm.faces[n0:]:
-        f.material_index = 1
+    pt.apply()
     o = mesh_obj('bomb', bm, [paint, finm])
     smooth(o.data)
     hide_src(o)
@@ -305,17 +384,17 @@ def person_src(m, kind='adult'):
 # --- simple house with emissive windows (material index 1 = windows)
 def house_src(wall, roof, win, w=1.0, d=1.0, h=1.0):
     bm = bmesh.new()
+    pt = Parts(bm)
+    pt.mark(0)
     add_box(bm, w, d, h, T(0, 0, h / 2))
-    n_roof = len(bm.faces)
+    pt.mark(1)
     g = bmesh.ops.create_cone(bm, segments=4, radius1=w * 0.78, radius2=0.0, depth=h * 0.6, cap_ends=True)
     bmesh.ops.transform(bm, matrix=T(0, 0, h + h * 0.3) @ RZ(math.pi / 4) @ Matrix.Diagonal((1, d / w, 1, 1)), verts=g['verts'])
-    n_win = len(bm.faces)
+    pt.mark(2)
     for i in range(2):
         for j in range(2):
             add_box(bm, w * 0.16, 0.02, h * 0.18, T(-w * 0.22 + i * w * 0.44, -d / 2 - 0.005, h * (0.3 + j * 0.38)))
-    bm.faces.ensure_lookup_table()
-    for k, f in enumerate(bm.faces):
-        f.material_index = 0 if k < n_roof else (1 if k < n_win else 2)
+    pt.apply()
     o = mesh_obj('house', bm, [wall, roof, win])
     hide_src(o)
     return o
@@ -689,9 +768,9 @@ def figure(name, pose='stand', outfit='coat', skin=(0.62, 0.42, 0.3), cloth=(0.1
     ms = [mat(name + '_skin', skin, 0.6), mat(name + '_cloth', cloth, 0.85),
           mat(name + '_cloth2', cloth2 or tuple(c * 0.7 for c in cloth), 0.85), mat(name + '_hair', hair, 0.7)]
     bm = bmesh.new()
-    parts = []   # (start_face, mat)
+    pt = Parts(bm)
     def mark(idx):
-        parts.append((len(bm.faces), idx))
+        pt.mark(idx)
     s = height / 1.7
     hip = Vector((0, 0, 0.92))
     # legs
@@ -755,14 +834,7 @@ def figure(name, pose='stand', outfit='coat', skin=(0.62, 0.42, 0.3), cloth=(0.1
         add_sphere(bm, 0.07, Matrix.Translation(head + Vector((0, 0.11, 0.0))), 10, 6)
     else:
         add_sphere(bm, 0.12, Matrix.Translation(head + Vector((0, 0.015, 0.035))) @ Matrix.Diagonal((1, 1, 0.75, 1)), 14, 8)
-    bm.faces.ensure_lookup_table()
-    parts.sort()
-    for i, f in enumerate(bm.faces):
-        idx = 0
-        for st, mi in parts:
-            if i >= st:
-                idx = mi
-        f.material_index = idx
+    pt.apply()
     if s != 1:
         bmesh.ops.scale(bm, vec=(s, s, s), verts=bm.verts)
     o = mesh_obj(name, bm, ms)

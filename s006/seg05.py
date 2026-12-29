@@ -1,0 +1,121 @@
+# SEG05  24.25-32.20 s (f728-965)  newspapers fly up off the town; one fills the frame: CARROTS; it blows away -> pilot on the crest, cat eyes open in the sky
+import bpy, sys, os, math, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import importlib, kit, bmesh; importlib.reload(kit)
+from kit import *
+from mathutils import Vector
+
+F0, F1 = 728, 965
+reset()
+random.seed(55)
+R = 26.0
+IMG = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'images')
+grass = mat('grass', (0.03, 0.05, 0.04), 0.9)
+soil = mat('soil', (0.05, 0.04, 0.03), 0.95)
+P = planet(R, grass, soil, cut=False)
+brick = mat('brick', (0.06, 0.04, 0.035), 0.9)
+roof = mat('roof', (0.02, 0.02, 0.025), 0.8)
+winoff = mat('winoff', (0.02, 0.02, 0.02), 0.5)
+HS = [house_src(brick, roof, winoff, w, d, h) for (w, d, h) in [(1.0, 0.9, 1.0), (1.3, 1.0, 1.2), (0.8, 0.8, 1.4)]]
+roofs = []
+for yy in [i * 1.6 for i in range(3, 14)]:
+    for xx in [i * 1.55 for i in range(-11, 12)]:
+        if (xx * xx + yy * yy) > 19 ** 2 or random.random() < 0.15:
+            continue
+        loc, rot = on_planet(R, xx + random.uniform(-.15, .15), yy, 0)
+        inst(random.choice(HS), loc, rot, random.uniform(0.85, 1.15))
+        roofs.append(loc)
+# ---- newspaper material (luffy's blank page image 17 if present)
+pth = os.path.join(IMG, '17.jpg')
+if os.path.exists(pth):
+    paper, ptx = image_mat('paper', pth, emission=0.0, rough=0.9)
+else:
+    paper = mat('paper', (0.85, 0.82, 0.74), 0.9)
+    noise_color(paper, 80, (0.7, 0.68, 0.6), (0.9, 0.88, 0.8), 0.05)
+bpy.ops.mesh.primitive_plane_add(size=1); NP = bpy.context.object
+NP.scale = (0.42, 0.6, 1); bpy.ops.object.transform_apply(scale=True)
+sd = NP.modifiers.new('bend', 'SIMPLE_DEFORM'); sd.deform_method = 'BEND'; sd.angle = math.radians(40); sd.deform_axis = 'Y'
+NP.data.materials.append(paper); hide_src(NP)
+# flock: each paper rises from a roof, flapping, swirling up toward the upper sky and the camera
+flock = []
+for i in range(140):
+    sx, sy, sz = random.choice(roofs)
+    t0 = random.uniform(24.3, 26.6)
+    o = inst(NP, (sx, sy, sz + 1.0), (random.uniform(0, 6), random.uniform(0, 6), random.uniform(0, 6)), random.uniform(0.8, 1.2))
+    o.keyframe_insert('location', frame=F(t0)); o.keyframe_insert('rotation_euler', frame=F(t0))
+    show(o, t0)
+    for step in range(1, 5):
+        tt = t0 + step * 0.8
+        o.location = (sx * (1 - step * 0.15) + random.uniform(-2, 2), sy - step * 3.0 + random.uniform(-1, 1), sz + 1 + step * 3.2 + random.uniform(-1, 1))
+        o.rotation_euler = (random.uniform(0, 6), random.uniform(0, 6), random.uniform(0, 6))
+        o.keyframe_insert('location', frame=F(tt)); o.keyframe_insert('rotation_euler', frame=F(tt))
+    flock.append(o)
+# ---- hero newspaper: flies into the lens, headline CARROTS, then flips away (28.9-29.5)
+hero = bpy.data.objects.new('hero', None); coll().objects.link(hero)
+bpy.ops.mesh.primitive_plane_add(size=1); HP = bpy.context.object
+HP.scale = (1.0, 1.42, 1); HP.data.materials.append(paper); HP.parent = hero
+HP.rotation_euler = (0, 0, 0)
+ink = emit_mat('ink', (0.03, 0.03, 0.03), 0.0)
+def ptext(body, size, y, bold=True):
+    cu = bpy.data.curves.new('pt', 'FONT'); cu.body = body
+    try:
+        cu.font = bpy.data.fonts.load(FONT_BOLD if bold else FONT_SERIF, check_existing=True)
+    except Exception:
+        pass
+    cu.size = size; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+    o = bpy.data.objects.new('pt', cu); coll().objects.link(o)
+    o.data.materials.append(ink); o.location = (0, y, 0.002); o.parent = hero
+    return o
+ptext('THE DAILY GAZETTE', 0.1, 0.6)
+ptext('CARROTS!', 0.21, 0.32)
+ptext('Night fighter ace sees in the dark', 0.055, 0.12, bold=False)
+# keep the paper's local +Z toward the camera
+cam_end = Vector((0.0, -6.0, 9.0))
+hero.location = (3.0, 6.0, 7.0); hero.rotation_euler = (math.radians(70), math.radians(30), math.radians(20))
+hero.keyframe_insert('location', frame=F(26.0)); hero.keyframe_insert('rotation_euler', frame=F(26.0))
+hero.location = (0.0, -4.35, 9.0); hero.rotation_euler = (math.radians(90), 0, 0)
+hero.keyframe_insert('location', frame=F(27.9)); hero.keyframe_insert('rotation_euler', frame=F(27.9))
+hero.location = (0.02, -4.4, 9.0)
+hero.keyframe_insert('location', frame=F(28.9)); hero.keyframe_insert('rotation_euler', frame=F(28.9))
+hero.location = (-3.5, -4.0, 11.5); hero.rotation_euler = (math.radians(150), math.radians(-60), math.radians(40))
+hero.keyframe_insert('location', frame=F(29.5)); hero.keyframe_insert('rotation_euler', frame=F(29.5))
+# ---- the pilot on the crest + cat eyes in the sky
+PIL = figure('pilot', 'stand', 'coat', skin=(0.7, 0.53, 0.42), cloth=(0.28, 0.2, 0.13), cloth2=(0.2, 0.2, 0.24), hat='helmet', height=1.8)
+pl, pr = on_planet(R, 0.0, 1.0)
+pil = inst(PIL, pl, pr); pil.rotation_euler.z = math.radians(180)
+eye = emit_mat('cateye', (0.85, 0.9, 0.12), 0.0)
+pup = mat('pupil', (0.0, 0.0, 0.0), 0.5)
+eyes = []
+for sx in (-1, 1):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1, location=(sx * 7.5, 45, 22)); e = bpy.context.object
+    e.data.materials.append(eye); e.scale = (5.6, 0.4, 0.05)
+    e.keyframe_insert('scale', frame=F(30.4)); e.scale = (5.6, 0.4, 3.1); e.keyframe_insert('scale', frame=F(31.1))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(sx * 7.5, 44.5, 22)); p_ = bpy.context.object
+    p_.data.materials.append(pup); p_.scale = (0.55, 0.3, 0.05)
+    p_.keyframe_insert('scale', frame=F(30.4)); p_.scale = (0.7, 0.3, 2.9); p_.keyframe_insert('scale', frame=F(31.1))
+    eyes.append(e)
+emis_fade(eye, 30.3, 30.9, 0.0, 9.0)
+tce, mce = text("Cat's Eyes", 3.0, (0, 40, 11.5), col=(1.0, 0.95, 0.85), es=0.0)
+emis_fade(mce, 30.9, 31.4, 0.0, 2.2)
+show(tce, 30.85)
+# ---- night
+gradient_world((0.008, 0.012, 0.03), (0.05, 0.06, 0.1), 1.0, z0=-0.02, z1=0.35)
+MS = sun((math.radians(-55), 0, math.radians(-20)), 0.12, (0.6, 0.7, 1.0), 1)
+key_area = area((0, -8, 11), (math.radians(60), 0, 0), 0, 3, (1.0, 0.95, 0.85))
+key_val(key_area.data, 'energy', 27.2, 0); key_val(key_area.data, 'energy', 27.8, 260); key_val(key_area.data, 'energy', 29.2, 260); key_val(key_area.data, 'energy', 29.6, 0)
+glow = point((0, 30, 18), 0, (1.0, 0.8, 0.3), 3)
+key_val(glow.data, 'energy', 30.4, 0); key_val(glow.data, 'energy', 31.2, 20000)
+for i in range(7):
+    cloud_card((random.uniform(-40, 40), random.uniform(45, 95), random.uniform(10, 32)), (random.uniform(30, 50), random.uniform(6, 10)), 0, i + 50, (0.22, 0.25, 0.34), 0.3, 0.8)
+# ---- camera: watching the flock rise, the hero paper hits the lens, then we see the crest
+cam, tgt = camera(30, fstop=5.6)
+cam_key(cam, tgt, 24.25, (3.0, -14.0, 9.5), (2.5, 8.0, 13.0), 30)
+cam_key(cam, tgt, 26.8, (1.0, -8.5, 9.2), (0.5, 6.0, 10.0), 30)
+cam_key(cam, tgt, 27.9, cam_end, (0.0, 4.0, 9.0), 30)
+cam_key(cam, tgt, 28.9, cam_end, (0.0, 4.0, 9.0), 30)
+cam_key(cam, tgt, 29.5, (0.0, -6.5, 3.0), (0.0, 20.0, 9.0), 26)
+cam_key(cam, tgt, 32.2, (0.0, -6.2, 2.4), (0.0, 20.0, 10.5), 26)
+ease_all()
+setup_render(F0, F1, spp=28)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'renders', 'frames')
+run(F0, F1, OUT)
