@@ -83,19 +83,44 @@ hero.keyframe_insert('location', frame=F(29.5)); hero.keyframe_insert('rotation_
 PIL = figure('pilot', 'stand', 'coat', skin=(0.7, 0.53, 0.42), cloth=(0.28, 0.2, 0.13), cloth2=(0.2, 0.2, 0.24), hat='helmet', height=1.8)
 pl, pr = on_planet(R, 0.0, 1.0)
 pil = inst(PIL, pl, pr); pil.rotation_euler.z = math.radians(180)
-eye = emit_mat('cateye', (0.85, 0.9, 0.12), 0.0)
+# eyes that live IN the sky: glowing iris gradient, soft halo, thin clouds drifting across them
+eye = bpy.data.materials.new('cateye'); eye.use_nodes = True
+_nt = eye.node_tree; _nt.nodes.clear()
+_o = _nt.nodes.new('ShaderNodeOutputMaterial'); _e = _nt.nodes.new('ShaderNodeEmission')
+_tc = _nt.nodes.new('ShaderNodeTexCoord'); _g = _nt.nodes.new('ShaderNodeTexGradient'); _g.gradient_type = 'SPHERICAL'
+_r = _nt.nodes.new('ShaderNodeValToRGB')
+_r.color_ramp.elements[0].color = (0.35, 0.55, 0.04, 1); _r.color_ramp.elements[1].color = (1.0, 0.62, 0.08, 1)
+_r.color_ramp.elements.new(0.55).color = (0.85, 0.85, 0.1, 1)
+_nt.links.new(_tc.outputs['Object'], _g.inputs['Vector']); _nt.links.new(_g.outputs['Fac'], _r.inputs['Fac'])
+_nt.links.new(_r.outputs['Color'], _e.inputs['Color']); _nt.links.new(_e.outputs[0], _o.inputs['Surface'])
+_e.inputs['Strength'].default_value = 0.0
 pup = mat('pupil', (0.0, 0.0, 0.0), 0.5)
 eyes = []
+halos = []
 for sx in (-1, 1):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1, location=(sx * 7.5, 45, 22)); e = bpy.context.object
-    e.data.materials.append(eye); e.scale = (5.6, 0.4, 0.05)
-    e.keyframe_insert('scale', frame=F(30.4)); e.scale = (5.6, 0.4, 3.1); e.keyframe_insert('scale', frame=F(31.1))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(sx * 7.5, 44.5, 22)); p_ = bpy.context.object
-    p_.data.materials.append(pup); p_.scale = (0.55, 0.3, 0.05)
-    p_.keyframe_insert('scale', frame=F(30.4)); p_.scale = (0.7, 0.3, 2.9); p_.keyframe_insert('scale', frame=F(31.1))
+    ex, ey, ez = sx * 8.5, 52, 25
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1, location=(ex, ey, ez)); e = bpy.context.object
+    e.data.materials.append(eye); e.scale = (6.4, 0.4, 0.05); e.rotation_euler.y = sx * math.radians(-8)
+    e.keyframe_insert('scale', frame=F(30.4)); e.scale = (6.4, 0.4, 3.4); e.keyframe_insert('scale', frame=F(31.1))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(ex, ey - 0.5, ez)); p_ = bpy.context.object
+    p_.data.materials.append(pup); p_.scale = (0.5, 0.3, 0.05); p_.rotation_euler.y = sx * math.radians(-8)
+    p_.keyframe_insert('scale', frame=F(30.4)); p_.scale = (0.75, 0.3, 3.2); p_.keyframe_insert('scale', frame=F(31.1))
+    h = glow_ball((ex, ey + 3, ez), 13, (0.9, 0.75, 0.2), 0.0, 4.0, 'eyehalo%d' % sx)
+    halos.append(h)
     eyes.append(e)
-emis_fade(eye, 30.3, 30.9, 0.0, 9.0)
-tce, mce = text("Cat's Eyes", 3.0, (0, 40, 11.5), col=(1.0, 0.95, 0.85), es=0.0)
+emis_fade(eye, 30.3, 30.9, 0.0, 3.2)
+for h in halos:
+    emis_fade(h.data.materials[0], 30.4, 31.2, 0.0, 2.5 / 13)
+# thin night clouds drifting IN FRONT of the eyes, lit by them
+for i in range(6):
+    cc = cloud_card((random.uniform(-20, 20), 47 - i * 0.6, random.uniform(21, 29)), (random.uniform(18, 30), random.uniform(3, 5.5)), 0, i + 80, (0.75, 0.72, 0.6), 1.1, 0.75)
+    try:
+        cc.keyframe_insert('location', frame=F(29.4))
+        cc.location.x += random.choice((-1, 1)) * random.uniform(2.5, 4.0)
+        cc.keyframe_insert('location', frame=F(32.2))
+    except Exception:
+        pass
+tce, mce = text("Cat's Eyes", 3.0, (0, 40, 12.5), col=(1.0, 0.95, 0.85), es=0.0)
 emis_fade(mce, 30.9, 31.4, 0.0, 2.2)
 show(tce, 30.85)
 # ---- night

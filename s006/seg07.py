@@ -64,8 +64,41 @@ for i in range(7):
     b.keyframe_insert('location', frame=F(t0)); b.keyframe_insert('rotation_euler', frame=F(t0))
     b.location = (x + random.uniform(-2, 2), y + 26, loc[2] + 14 + random.uniform(-1, 2)); b.rotation_euler = (math.radians(18), 0, 0)
     b.keyframe_insert('location', frame=F(t0 + 2.6)); b.keyframe_insert('rotation_euler', frame=F(t0 + 2.6))
+# ---- the airfield setting: hangars, control tower, floodlight masts, runway stripes
+steel = mat('hangar', (0.3, 0.29, 0.28), 0.6, 0.4)
+noise_color(steel, 12, (0.22, 0.21, 0.2), (0.36, 0.34, 0.32), 0.25)
+for hx_ in (-5.2, 5.2):
+    loc, rot = on_planet(R, hx_, 9.6, 0)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=3.0, depth=6.0, location=(0, 0, 0), rotation=(0, math.radians(90), 0))
+    hg = bpy.context.object
+    hbm = bmesh.new(); hbm.from_mesh(hg.data)
+    bmesh.ops.bisect_plane(hbm, geom=hbm.verts[:] + hbm.edges[:] + hbm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+    hbm.to_mesh(hg.data); hbm.free()
+    hg.location = loc; hg.rotation_euler = (rot.x, rot.y + math.radians(90), rot.z + math.radians(90))
+    hg.data.materials.append(steel)
+    # glowing door slit
+    dl = emit_mat('doorglow', (1.0, 0.55, 0.25), 4.0)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(hx_, 9.6 - 3.02, loc[2] + 1.2), rotation=(math.radians(90), 0, 0)); d_ = bpy.context.object
+    d_.scale = (4.0, 2.2, 1); d_.data.materials.append(dl)
+tw = mat('tower', (0.42, 0.38, 0.35), 0.7)
+loc, rot = on_planet(R, -6.5, 12.0, 0)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(loc[0], loc[1], loc[2] + 3.0)); t_ = bpy.context.object; t_.scale = (2.0, 2.0, 6.0); t_.data.materials.append(tw)
+win_ = emit_mat('towerwin', (1.0, 0.7, 0.4), 6.0)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(loc[0], loc[1], loc[2] + 6.5)); t2 = bpy.context.object; t2.scale = (2.6, 2.6, 1.0); t2.data.materials.append(win_)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(loc[0], loc[1], loc[2] + 7.1)); t3 = bpy.context.object; t3.scale = (3.0, 3.0, 0.2); t3.data.materials.append(tw)
+mast = mat('mast', (0.1, 0.1, 0.1), 0.5)
+bulb = emit_mat('flood', (1.0, 0.85, 0.6), 12.0)
+for mx in (-6.5, 6.5):
+    loc, rot = on_planet(R, mx, 2.0, 0)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.08, depth=7, location=(loc[0], loc[1], loc[2] + 3.5)); bpy.context.object.data.materials.append(mast)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(loc[0], loc[1] - 0.15, loc[2] + 7.0)); fb = bpy.context.object; fb.scale = (0.8, 0.12, 0.35); fb.data.materials.append(bulb)
+    sp = spot((loc[0], loc[1] - 0.4, loc[2] + 6.9), (math.radians(60), 0, 0), 2500, (1.0, 0.8, 0.55), 55, 0.5)
+stripe = emit_mat('stripe', (0.9, 0.88, 0.8), 0.35)
+for k in range(8):
+    loc, rot = on_planet(R, 0, 0.0 + k * 2.4, 0.015)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot); st_ = bpy.context.object; st_.scale = (0.18, 1.1, 1); st_.data.materials.append(stripe)
 # ---- light: grey-red sky; sun and moon whip over 3 times on "day and night"
-w, cr_sky, bg = gradient_world((0.32, 0.12, 0.1), (0.75, 0.42, 0.32), 1.1, z0=-0.02, z1=0.35)
+w, cr_sky, bg = gradient_world((0.1, 0.025, 0.03), (0.95, 0.38, 0.16), 1.1, z0=0.0, z1=0.3)
 S = sun((math.radians(55), 0, math.radians(30)), 3.0, (1.0, 0.78, 0.6), 3)
 t = 40.9
 for c in range(3):
@@ -78,19 +111,23 @@ S.rotation_euler = (math.radians(55), 0, math.radians(30 + 3 * 360)); S.keyframe
 linear_keys(S)
 key_val(S.data, 'energy', 43.2, 3.0); key_val(S.data, 'energy', 44.6, 0.0)
 key_input(bg.inputs['Strength'], 43.2, 1.1); key_input(bg.inputs['Strength'], 44.6, 0.0)
+sg_ = glow_ball((8, 140, 22), 35, (1.0, 0.4, 0.15), 1.4, 2.5, 'redsun')
+sc_ = glow_ball((8, 140, 22), 5, (1.0, 0.75, 0.45), 18, 3.0, 'redsuncore')
 lamp = area((0, 4, 6), (0, 0, 0), 0, 14, (1.0, 0.7, 0.5))
 key_val(lamp.data, 'energy', 43.2, 0); key_val(lamp.data, 'energy', 43.21, 0)
-hz, hv = haze_volume((80, 80, 30), 0.002, (0.8, 0.5, 0.4), (0, 30, 8))
-key_input(hv.inputs['Density'], 43.8, 0.002); key_input(hv.inputs['Density'], 45.2, 0.09)
+hz, hv = haze_volume((80, 80, 30), 0.0003, (0.9, 0.55, 0.4), (0, 30, 8))
+key_input(hv.inputs['Density'], 43.8, 0.0003); key_input(hv.inputs['Density'], 45.2, 0.09)
+show(hz, 43.75)
 hv.inputs['Color'].default_value = (0.05, 0.05, 0.05, 1)
 # ---- camera: arrives over the curve (from the British side, whip), drifts over the tables, follows the planes up into black
 cam, tgt = camera(30, fstop=4.0)
 cam_key(cam, tgt, 38.7, (-14.0, -6.0, 6.0), (-2.0, 6.0, 1.0), 30)
-cam_key(cam, tgt, 39.6, (-3.0, -5.0, 3.2), (0.0, 6.0, 0.4), 30)
-cam_key(cam, tgt, 42.8, (1.5, -2.5, 2.4), (0.0, 7.0, 0.3), 30)
+cam_key(cam, tgt, 39.6, (-2.5, -6.5, 5.5), (0.0, 6.5, 0.0), 30)
+cam_key(cam, tgt, 42.8, (1.5, -4.0, 4.6), (0.0, 7.5, 0.2), 30)
 cam_key(cam, tgt, 44.0, (0.5, 4.0, 3.6), (0.0, 22.0, 6.0), 30)
 cam_key(cam, tgt, 45.75, (0.0, 9.0, 6.5), (0.0, 34.0, 14.0), 30)
 ease_all()
 setup_render(F0, F1, spp=28)
+scene().render.motion_blur_shutter = 0.15
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'renders', 'frames')
 run(F0, F1, OUT)

@@ -296,6 +296,37 @@ def carrot_src(orange, leaf, L=0.5, r=0.06):
     return o
 
 
+# --- soft glow ball (sun halo, eye glow): emissive VOLUME whose brightness falls off from the centre
+def glow_mat(name, col, strength=8.0, power=3.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    g = nt.nodes.new('ShaderNodeTexGradient'); g.gradient_type = 'SPHERICAL'
+    nt.links.new(tc.outputs['Object'], g.inputs['Vector'])
+    pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = power
+    nt.links.new(g.outputs['Fac'], pw.inputs[0])
+    mix = nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type = 'MULTIPLY'; mix.inputs['Fac'].default_value = 1.0
+    mix.inputs['Color1'].default_value = (*col, 1)
+    nt.links.new(pw.outputs[0], mix.inputs['Color2'])
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = strength
+    nt.links.new(mix.outputs[0], em.inputs['Color'])
+    nt.links.new(em.outputs[0], out.inputs['Volume'])
+    return m
+
+def glow_ball(loc, radius, col, strength=8.0, power=3.0, name='glow'):
+    """strength is per metre of depth, so it is scaled by 1/radius to look the same at any size"""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=loc, segments=32, ring_count=16)
+    o = bpy.context.object; o.name = name
+    o.scale = (radius, radius, radius)
+    o.data.materials.append(glow_mat(name + '_m', col, strength / radius, power))
+    o.visible_shadow = False
+    try:
+        o.visible_diffuse = False; o.visible_glossy = False
+    except Exception:
+        pass
+    return o
+
 # --- hero carrot: lathe profile with soft shoulder, growth rings and hair roots, leafy top
 def carrot_hero(orange, leaf, L=1.0, r=0.16, seed=3):
     rnd = random.Random(seed)

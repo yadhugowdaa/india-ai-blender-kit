@@ -93,10 +93,10 @@ for i in range(-14, 15):
     loc, rot = on_planet(R, x, 0.25, -0.02)
     o = inst(TU, loc, rot, random.uniform(1.4, 1.7)); o.rotation_euler.z += random.random() * 6.28
 # carrot rows on the field
-for row in range(1, 60):
-    y = 0.12 + row * 0.5
-    for i in range(-24, 25):
-        x = i * 0.5 + random.uniform(-0.06, 0.06)
+for row in range(1, 72):
+    y = 0.12 + row * 0.42
+    for i in range(-30, 31):
+        x = i * 0.42 + random.uniform(-0.05, 0.05)
         if x * x + y * y > (R * 0.8) ** 2 or random.random() < 0.06:
             continue
         # keep a footpath clear from the camera up to the mom
@@ -105,7 +105,7 @@ for row in range(1, 60):
         if math.hypot(x - (ax + tq * (bx_ - ax)), y - (ay + tq * (by_ - ay))) < 0.55 and y > 1.9:
             continue
         loc, rot = on_planet(R, x, y, -0.02)
-        o = inst(TU, loc, rot, random.uniform(0.85, 1.1))
+        o = inst(TU, loc, rot, random.uniform(1.1, 1.4))
         o.rotation_euler.z += random.random() * 6.28
 
 # mom + kid on the crest (stylised 3D figures)
@@ -133,22 +133,28 @@ for k, (cx, za, zb, cwid) in enumerate(cells):
 for i in range(14):
     cloud_card((random.uniform(-45, 45), random.choice((-1, 1)) * random.uniform(60, 110), random.uniform(4, 16)), (random.uniform(30, 55), random.uniform(7, 12)), 0, i, (1.0, 0.92, 0.84), 1.3, 0.9)
 
+# warm sunrise clouds BEHIND the crest (the opening looks this way)
+for i in range(12):
+    cloud_card((random.uniform(-70, 80), random.uniform(-80, -140), random.uniform(14, 40)), (random.uniform(25, 45), random.uniform(5, 9)), 0, 40 + i, (1.0, 0.78, 0.6), 1.6, 0.85)
 # ---- light: morning backlight -> cold 1940 underground on "war lie"
-w, cr_sky, bg = gradient_world((0.16, 0.36, 0.9), (1.0, 0.72, 0.48), 1.5, z0=-0.02, z1=0.4)
-S = sun((math.radians(72), 0, math.radians(25)), 4.5, (1.0, 0.8, 0.58), 2)
+w, cr_sky, bg = gradient_world((0.1, 0.24, 0.62), (1.0, 0.6, 0.32), 1.6, z0=-0.02, z1=0.62)
+# low golden sun BEHIND the crest (backlight): long shadows toward the camera, rim light on mom + kid
+S = sun((math.radians(77), 0, math.radians(13)), 4.5, (1.0, 0.72, 0.42), 1.5)
+glow_ball((34, -148, 38), 6.0, (1.0, 0.9, 0.7), 25, 4.0, 'suncore')
+glow_ball((34, -148, 38), 40, (1.0, 0.62, 0.32), 1.5, 2.5, 'sunhalo')
 key_val(S.data, 'energy', 3.55, 4.5); key_val(S.data, 'energy', 4.55, 1.3)
 key_input(bg.inputs['Strength'], 3.55, 1.0); key_input(bg.inputs['Strength'], 4.55, 0.6)
 FL = area((0, -9, -6), (math.radians(90), 0, 0), 0, 18, (0.5, 0.62, 1.0))
 key_val(FL.data, 'energy', 3.4, 0); key_val(FL.data, 'energy', 4.5, 90)
-FF = area((0, -4, 4), (math.radians(30), 0, 0), 120, 8, (1.0, 0.85, 0.7))  # soft front fill for the field
-key_val(FF.data, 'energy', 3.55, 120); key_val(FF.data, 'energy', 4.4, 0)
+FF = area((0, -4, 4), (math.radians(30), 0, 0), 45, 8, (1.0, 0.85, 0.7))  # soft front fill for the field
+key_val(FF.data, 'energy', 3.55, 45); key_val(FF.data, 'energy', 4.4, 0)
 for k, p in enumerate(LAMPS):
     tt = 3.75 + (k % 9) * 0.07
     key_val(p.data, 'energy', tt, 0.0); key_val(p.data, 'energy', tt + 0.12, random.uniform(70, 110))
     lin = p.data.animation_data
 KY = area((0, -7, -8.5), (math.radians(75), 0, 0), 0, 10, (1.0, 0.6, 0.35))
 key_val(KY.data, 'energy', 3.6, 0); key_val(KY.data, 'energy', 4.6, 60)
-haze_volume((90, 90, 24), 0.0010, (1.0, 0.9, 0.8), (0, 45, 7))
+haze_volume((140, 200, 30), 0.0022, (1.0, 0.85, 0.7), (0, -20, 10))
 
 # dive target: a cell in tier 3 near the centre
 c3 = min([c for i_, c in enumerate(cells) if -7.0 < c[2] < -5.0 and i_ not in DARK], key=lambda c: abs(c[0]))
@@ -157,9 +163,9 @@ CELLX, CELLZ = c3[0] + 0.45, (c3[1] + c3[2]) / 2
 cam, tgt = camera(30, fstop=2.8)
 zc = surf_z(R, 0.3, 1.4)
 zb14 = surf_z(R, -2.2, 15.0)
-cam_key(cam, tgt, 0.0, (-2.2, 15.0, zb14 + 1.7), (0.3, 1.4, zc + 1.0), 38)
-cam_key(cam, tgt, 1.6, (-1.9, 12.3, surf_z(R, -1.9, 12.3) + 1.6), (0.3, 1.4, zc + 1.0), 38)
-cam_key(cam, tgt, 3.3, (-1.5, 9.6, surf_z(R, -1.5, 9.6) + 1.5), (0.3, 1.4, zc + 1.0), 38)
+cam_key(cam, tgt, 0.0, (-2.2, 15.0, zb14 + 1.7), (0.3, 1.4, zc + 1.0), 36)
+cam_key(cam, tgt, 1.6, (-1.9, 12.3, surf_z(R, -1.9, 12.3) + 1.6), (0.3, 1.4, zc + 1.0), 36)
+cam_key(cam, tgt, 3.3, (-1.5, 9.6, surf_z(R, -1.5, 9.6) + 1.5), (0.3, 1.4, zc + 1.0), 36)
 cam_key(cam, tgt, 3.85, (-0.6, 4.5, 2.6), (0.2, 0.0, -0.5), 32)
 cam_key(cam, tgt, 4.25, (0.0, -6.0, 2.6), (0.0, 1.0, -3.6), 30)
 cam_key(cam, tgt, 4.6, (0.0, -19.0, 0.6), (0.0, 2.0, -4.6), 32)
