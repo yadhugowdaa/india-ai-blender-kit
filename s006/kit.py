@@ -632,8 +632,13 @@ def run(f0, f1, outdir):
     if mode == 'save':
         bpy.ops.wm.save_as_mainfile(filepath=argv[1])
         return
+    outdir = os.environ.get('OUTDIR', outdir)
+    if os.environ.get('FRANGE'):
+        f0, f1 = map(int, os.environ['FRANGE'].split('-'))
     os.makedirs(outdir, exist_ok=True)
+    import time
     for fr in range(f0, f1 + 1):
+        t0 = time.time()
         p = os.path.join(outdir, 'f%04d.jpg' % fr)
         if os.path.exists(p) and os.path.getsize(p) > 1000:
             continue
@@ -641,4 +646,150 @@ def run(f0, f1, outdir):
         sc.render.filepath = p + '.tmp.jpg'
         bpy.ops.render.render(write_still=True)
         os.replace(p + '.tmp.jpg', p)
-        print('FRAME_DONE', fr, flush=True)
+        print('FRAME_DONE', fr, '%.1fs' % (time.time() - t0), flush=True)
+
+# ================================================================ v2 craft pieces
+def capsule(bm, r1, r2, p0, p1, seg=10):
+    """tapered limb from p0 to p1 (Vectors) with round ends."""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    L = d.length
+    q = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    M = Matrix.Translation((p0 + p1) / 2) @ q.to_matrix().to_4x4()
+    add_cone(bm, r1, r2, L, M, seg=seg)
+    add_sphere(bm, r1, Matrix.Translation(p0), seg, max(4, seg // 2))
+    add_sphere(bm, r2, Matrix.Translation(p1), seg, max(4, seg // 2))
+
+def figure(name, pose='stand', outfit='coat', skin=(0.62, 0.42, 0.3), cloth=(0.18, 0.2, 0.24),
+           cloth2=None, hat=None, hair=(0.05, 0.04, 0.03), height=1.7):
+    """stylised 3D person, origin at the feet, facing -Y. poses: stand, walk, carry, cheer, sit, point, reach"""
+    ms = [mat(name + '_skin', skin, 0.6), mat(name + '_cloth', cloth, 0.85),
+          mat(name + '_cloth2', cloth2 or tuple(c * 0.7 for c in cloth), 0.85), mat(name + '_hair', hair, 0.7)]
+    bm = bmesh.new()
+    parts = []   # (start_face, mat)
+    def mark(idx):
+        parts.append((len(bm.faces), idx))
+    s = height / 1.7
+    hip = Vector((0, 0, 0.92))
+    # legs
+    mark(2)
+    lw = {'walk': 0.28, 'stand': 0.04, 'carry': 0.12, 'cheer': 0.05, 'point': 0.05, 'reach': 0.05}.get(pose, 0.04)
+    if pose == 'sit':
+        for sx in (-1, 1):
+            capsule(bm, 0.075, 0.06, (sx * 0.09, 0, 0.5), (sx * 0.1, -0.42, 0.5))
+            capsule(bm, 0.06, 0.05, (sx * 0.1, -0.42, 0.5), (sx * 0.1, -0.44, 0.06))
+        hip = Vector((0, 0, 0.5))
+    else:
+        for sx, ph in ((-1, 1), (1, -1)):
+            knee = Vector((sx * 0.1, -ph * lw * 0.5, 0.5))
+            capsule(bm, 0.078, 0.062, (sx * 0.09, 0, 0.92), knee)
+            capsule(bm, 0.06, 0.05, knee, (sx * 0.1, -ph * lw, 0.07))
+            add_box(bm, 0.11, 0.24, 0.08, T(sx * 0.1, -ph * lw - 0.05, 0.04))  # shoe
+    # torso / coat
+    mark(1)
+    top = hip + Vector((0, 0, 0.56))
+    if outfit == 'dress':
+        add_cone(bm, 0.3, 0.17, 0.75, T(0, 0, hip.z - 0.22), seg=16)
+    elif outfit == 'coat':
+        add_cone(bm, 0.21, 0.2, 0.5, T(0, 0, hip.z - 0.12), seg=14)
+    capsule(bm, 0.16, 0.19, hip + Vector((0, 0, 0.12)), top - Vector((0, 0, 0.06)), seg=14)
+    # arms
+    sh = top - Vector((0, 0, 0.06))
+    arms = {
+        'stand': [((-0.24, 0.02, -0.28), (-0.27, -0.02, -0.56)), ((0.24, 0.02, -0.28), (0.27, -0.02, -0.56))],
+        'walk': [((-0.24, 0.12, -0.27), (-0.26, 0.18, -0.52)), ((0.24, -0.12, -0.27), (0.26, -0.2, -0.5))],
+        'carry': [((-0.22, -0.18, -0.2), (-0.16, -0.38, -0.2)), ((0.22, -0.18, -0.2), (0.16, -0.38, -0.2))],
+        'cheer': [((-0.28, -0.05, 0.22), (-0.32, -0.05, 0.5)), ((0.28, -0.05, 0.22), (0.32, -0.05, 0.5))],
+        'point': [((-0.24, 0.02, -0.28), (-0.27, -0.02, -0.56)), ((0.25, -0.22, 0.0), (0.3, -0.5, 0.05))],
+        'reach': [((-0.24, 0.02, -0.28), (-0.27, -0.02, -0.56)), ((0.22, -0.2, -0.22), (0.26, -0.42, -0.36))],
+        'sit': [((-0.22, -0.18, -0.25), (-0.12, -0.36, -0.24)), ((0.22, -0.18, -0.25), (0.12, -0.36, -0.24))],
+    }[pose]
+    for (e, h) in arms:
+        sx = 1 if e[0] > 0 else -1
+        shoulder = sh + Vector((sx * 0.17, 0, 0))
+        elbow = sh + Vector(e)
+        hand = sh + Vector(h)
+        capsule(bm, 0.06, 0.05, shoulder, elbow, 8)
+        capsule(bm, 0.05, 0.042, elbow, hand, 8)
+    mark(0)
+    for (e, h) in arms:
+        add_sphere(bm, 0.048, Matrix.Translation(sh + Vector(h)), 8, 6)
+    # neck + head
+    capsule(bm, 0.05, 0.05, top - Vector((0, 0, 0.02)), top + Vector((0, 0, 0.06)), 8)
+    head = top + Vector((0, 0, 0.17))
+    add_sphere(bm, 0.115, Matrix.Translation(head) @ Matrix.Diagonal((0.92, 1.0, 1.08, 1)), 16, 10)
+    add_sphere(bm, 0.022, Matrix.Translation(head + Vector((0, -0.11, -0.01))), 6, 4)  # nose
+    # hair / hat
+    mark(3)
+    if hat == 'cap':
+        add_sphere(bm, 0.125, Matrix.Translation(head + Vector((0, 0.01, 0.04))) @ Matrix.Diagonal((1, 1, 0.6, 1)), 14, 8)
+        add_box(bm, 0.2, 0.12, 0.015, T(0, -0.12, head.z + 0.03))
+    elif hat == 'helmet':
+        add_sphere(bm, 0.14, Matrix.Translation(head + Vector((0, 0, 0.03))) @ Matrix.Diagonal((1, 1, 0.62, 1)), 14, 8)
+        add_cone(bm, 0.2, 0.2, 0.012, T(0, 0, head.z + 0.0), seg=16)
+    elif hat == 'bun':
+        add_sphere(bm, 0.122, Matrix.Translation(head + Vector((0, 0.02, 0.03))) @ Matrix.Diagonal((1, 1, 0.9, 1)), 14, 8)
+        add_sphere(bm, 0.07, Matrix.Translation(head + Vector((0, 0.11, 0.0))), 10, 6)
+    else:
+        add_sphere(bm, 0.12, Matrix.Translation(head + Vector((0, 0.015, 0.035))) @ Matrix.Diagonal((1, 1, 0.75, 1)), 14, 8)
+    bm.faces.ensure_lookup_table()
+    parts.sort()
+    for i, f in enumerate(bm.faces):
+        idx = 0
+        for st, mi in parts:
+            if i >= st:
+                idx = mi
+        f.material_index = idx
+    if s != 1:
+        bmesh.ops.scale(bm, vec=(s, s, s), verts=bm.verts)
+    o = mesh_obj(name, bm, ms)
+    smooth(o.data)
+    hide_src(o)
+    return o
+
+def cloud_card(loc, size, rot_z=0.0, seed=0, col=(1, 1, 1), bright=1.0, alpha=0.9, name='cloud'):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=(math.radians(90), 0, rot_z))
+    o = bpy.context.object
+    o.scale = (size[0], size[1], 1)
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Location'].default_value = (seed * 3.7, seed * 1.3, 0)
+    nt.links.new(tc.outputs['Generated'], mp.inputs['Vector'])
+    n = nt.nodes.new('ShaderNodeTexNoise')
+    n.inputs['Scale'].default_value = 3.0
+    n.inputs['Detail'].default_value = 10
+    n.inputs['Roughness'].default_value = 0.6
+    nt.links.new(mp.outputs['Vector'], n.inputs['Vector'])
+    # soft elliptical mask
+    g = nt.nodes.new('ShaderNodeTexGradient')
+    g.gradient_type = 'SPHERICAL'
+    sub = nt.nodes.new('ShaderNodeVectorMath'); sub.operation = 'SUBTRACT'; sub.inputs[1].default_value = (0.5, 0.5, 0.5)
+    scl = nt.nodes.new('ShaderNodeVectorMath'); scl.operation = 'SCALE'; scl.inputs['Scale'].default_value = 2.0
+    nt.links.new(tc.outputs['Generated'], sub.inputs[0]); nt.links.new(sub.outputs[0], scl.inputs[0]); nt.links.new(scl.outputs[0], g.inputs['Vector'])
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
+    nt.links.new(n.outputs['Fac'], mul.inputs[0]); nt.links.new(g.outputs['Fac'], mul.inputs[1])
+    cr = nt.nodes.new('ShaderNodeValToRGB')
+    cr.color_ramp.elements[0].position = 0.12
+    cr.color_ramp.elements[1].position = 0.42
+    nt.links.new(mul.outputs[0], cr.inputs['Fac'])
+    am = nt.nodes.new('ShaderNodeMath'); am.operation = 'MULTIPLY'; am.inputs[1].default_value = alpha
+    nt.links.new(cr.outputs['Color'], am.inputs[0])
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = (*col, 1)
+    em.inputs['Strength'].default_value = bright
+    mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(am.outputs[0], mx.inputs['Fac'])
+    nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    o.data.materials.append(m)
+    try:
+        o.visible_shadow = False
+    except Exception:
+        pass
+    return o, em
