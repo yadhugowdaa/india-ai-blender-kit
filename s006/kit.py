@@ -615,6 +615,24 @@ def linear_keys(obj):
                 k.interpolation = 'LINEAR'
 
 # ---------------------------------------------------------------- run
+def gpu_temp():
+    import subprocess
+    try:
+        r = subprocess.run(['nvidia-smi', '--query-gpu=temperature.gpu', '--format=csv,noheader'], capture_output=True, text=True, timeout=20)
+        return int(r.stdout.strip().split()[0])
+    except Exception:
+        return 0
+
+def cool_down(limit=82, target=68):
+    import time
+    t = gpu_temp()
+    if t >= limit:
+        print('COOLING', t, flush=True)
+        for _ in range(40):
+            time.sleep(15)
+            if gpu_temp() <= target:
+                break
+
 def run(f0, f1, outdir):
     """Render frames f0..f1 (global numbers) to outdir/fNNNN.jpg, skipping ones that exist.
     argv after '--': mode [still frame pct spp out] | render"""
@@ -645,6 +663,8 @@ def run(f0, f1, outdir):
         p = os.path.join(outdir, 'f%04d.jpg' % fr)
         if os.path.exists(p) and os.path.getsize(p) > 1000:
             continue
+        if (fr - f0) % 25 == 24:
+            cool_down()
         sc.frame_set(fr)
         sc.render.filepath = p + '.tmp.jpg'
         bpy.ops.render.render(write_still=True)
