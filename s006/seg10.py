@@ -26,6 +26,14 @@ bm = bmesh.new(); bm.from_mesh(hg.data)
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z > 0.9], context='FACES')
 bm.to_mesh(hg.data); bm.free()
 inner = mat('inner', (0.12, 0.12, 0.12), 0.8)
+# a work lamp inside the hangar over the plane + a caged lamp over the doors: pools of warm light in the dark
+wl = spot((0, -11.0, hz + 3.6), (0, 0, 0), 1800, (1.0, 0.72, 0.42), 70, 0.6)
+key_val(wl.data, 'energy', 62.6, 1800); key_val(wl.data, 'energy', 63.0, 300)
+lampb = emit_mat('cagelamp', (1.0, 0.75, 0.45), 20)
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.12, location=(0, -15.9, hz + 4.3)); bpy.context.object.data.materials.append(lampb)
+dl_ = spot((0, -16.1, hz + 4.2), (math.radians(20), 0, 0), 1500, (1.0, 0.75, 0.45), 65, 0.7)
+hzv, _hv = haze_volume((14, 10, 7), 0.03, (1.0, 0.85, 0.7), (0, -18.0, hz + 3.0))
+show(hzv, 0, 64.0)
 # the plane inside with a canvas cover dropping on the nose
 body = mat('rafbody', (0.1, 0.11, 0.1), 0.4, 0.25)
 FS = fighter_src(body)
@@ -35,16 +43,17 @@ bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.0, loc
 cv.scale = (0.6, 0.9, 0.5); cv.data.materials.append(canvas)
 cv.keyframe_insert('location', frame=F(60.9)); cv.location = (0, -12.85, hz + 0.85); cv.keyframe_insert('location', frame=F(61.6))
 # sliding doors with SECRET stencil
-doorm = mat('door', (0.22, 0.24, 0.22), 0.6, 0.5)
+doorm = corr.copy(); doorm.name = 'door'
 doors = []
 for sx in (-1, 1):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * 6.0, -15.55, hz + 1.9)); d = bpy.context.object
     d.scale = (4.0, 0.12, 3.8); d.data.materials.append(doorm)
     d.keyframe_insert('location', frame=F(61.8)); d.location = (sx * 2.0, -15.55, hz + 1.9); d.keyframe_insert('location', frame=F(63.0))
     doors.append(d)
-st, sm = text('SECRET', 0.85, (0, -15.7, hz + 2.2), col=(0.95, 0.85, 0.75), es=0.0, bold=True)
-emis_fade(sm, 63.0, 63.2, 0.0, 1.6)
+st, sm = text('SECRET', 0.85, (0, -15.7, hz + 2.2), col=(0.85, 0.08, 0.05), es=0.0, bold=True)
+emis_fade(sm, 63.0, 63.2, 0.0, 2.2)
 show(st, 63.0)
+st.visible_shadow = False
 # ---- the crowd street on the crest, stage with a giant carrot
 cobble = mat('street', (0.3, 0.29, 0.28), 0.8)
 for k in range(14):
