@@ -29,20 +29,62 @@ def ids_with_anim():
                 seen.append(nt)
     return [i for i in seen if getattr(i, 'animation_data', None) and i.animation_data.action]
 
+# Sample every animated property by actually evaluating seg01's scene at the mapped time,
+# then wipe the old actions and key the samples (works the same on Blender 4.2 and 5.x).
+sc_ = bpy.context.scene
+targets = []
 for idb in ids_with_anim():
-    if idb == pc:            # the pulled carrot stays in the ground (as on frame 0)
-        for fc in fcurves_of(idb.animation_data.action):
-            v = fc.evaluate(0)
-            fc.keyframe_points.clear()
-            fc.keyframe_points.insert(0, v)
-        continue
     for fc in fcurves_of(idb.animation_data.action):
         consts = all(k.interpolation == 'CONSTANT' for k in fc.keyframe_points)
-        vals = [(fr, fc.evaluate(F(0) + s_of(fr) * FPS)) for fr in range(X0, G1 + 1)]
-        fc.keyframe_points.clear()
-        for fr, v in vals:
-            k = fc.keyframe_points.insert(fr, v)
-            k.interpolation = 'CONSTANT' if consts else 'LINEAR'
+        targets.append((idb, fc.data_path, fc.array_index, consts))
+def getv(idb, path, idx):
+    v = idb.path_resolve(path)
+    try:
+        return v[idx]
+    except TypeError:
+        return v
+frames = list(range(X0, G1 + 1))
+samples = {i: [] for i in range(len(targets))}
+def eval_at(sfr):
+    whole = int(math.floor(sfr)); sub = sfr - whole
+    sc_.frame_set(whole, subframe=sub)
+eval_at(0)
+pc_state = [(i, getv(*targets[i][:3])) for i in range(len(targets)) if targets[i][0] == pc]
+for fr in frames:
+    eval_at(s_of(fr) * FPS)
+    for i, (idb, path, idx, c) in enumerate(targets):
+        samples[i].append(getv(idb, path, idx))
+for idb in set(t[0] for t in targets):
+    idb.animation_data_clear()
+def setv(idb, path, idx, v):
+    if '.' in path or '[' in path:
+        owner_path, _, prop = path.rpartition('.')
+        owner = idb.path_resolve(owner_path) if owner_path else idb
+    else:
+        owner, prop = idb, path
+    cur = getattr(owner, prop)
+    try:
+        cur[idx] = v
+    except TypeError:
+        setattr(owner, prop, v)
+    return owner, prop
+for i, (idb, path, idx, c) in enumerate(targets):
+    vals = samples[i]
+    if idb == pc:      # pulled carrot stays in the ground, as on frame 0
+        vals = [dict(pc_state)[i]] * len(frames)
+    for fr, v in zip(frames, vals):
+        owner, prop = setv(idb, path, idx, v)
+        try:
+            owner.keyframe_insert(prop, index=idx, frame=fr)
+        except TypeError:
+            owner.keyframe_insert(prop, frame=fr)
+for idb in set(t[0] for t in targets):
+    ad = idb.animation_data
+    if ad and ad.action:
+        for fc in fcurves_of(ad.action):
+            for k in fc.keyframe_points:
+                k.interpolation = 'LINEAR'
+print('SEG11 resampled', len(targets), 'channels')
 
 # "80 years later" printed in the sky: pinned to the camera, far away (sharp at f/2.8), upper third
 tx, ink = text('80 years later', 2.9, (0, 0, 0), rot=(0, 0, 0), col=(1, 0.97, 0.9), es=0.0)
