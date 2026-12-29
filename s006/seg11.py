@@ -33,10 +33,31 @@ def ids_with_anim():
 # then wipe the old actions and key the samples (works the same on Blender 4.2 and 5.x).
 sc_ = bpy.context.scene
 targets = []
+_seen = set()
+def _owner_id(idb, path):
+    # Blender 5 slotted actions: one action can hold channels of the object AND its data (camera lens)
+    for cand in (idb, getattr(idb, 'data', None)):
+        if cand is None:
+            continue
+        try:
+            cand.path_resolve(path)
+            return cand
+        except Exception:
+            pass
+    return None
+clear_ids = []
 for idb in ids_with_anim():
+    clear_ids.append(idb)
     for fc in fcurves_of(idb.animation_data.action):
+        own = _owner_id(idb, fc.data_path)
+        if own is None:
+            continue
+        key = (own.as_pointer(), fc.data_path, fc.array_index)
+        if key in _seen:
+            continue
+        _seen.add(key)
         consts = all(k.interpolation == 'CONSTANT' for k in fc.keyframe_points)
-        targets.append((idb, fc.data_path, fc.array_index, consts))
+        targets.append((own, fc.data_path, fc.array_index, consts))
 def getv(idb, path, idx):
     v = idb.path_resolve(path)
     try:
@@ -54,8 +75,9 @@ for fr in frames:
     eval_at(s_of(fr) * FPS)
     for i, (idb, path, idx, c) in enumerate(targets):
         samples[i].append(getv(idb, path, idx))
-for idb in set(t[0] for t in targets):
-    idb.animation_data_clear()
+for idb in set(clear_ids) | set(t[0] for t in targets):
+    if getattr(idb, 'animation_data', None):
+        idb.animation_data_clear()
 def setv(idb, path, idx, v):
     if '.' in path or '[' in path:
         owner_path, _, prop = path.rpartition('.')
