@@ -298,6 +298,7 @@ def carrot_src(orange, leaf, L=0.5, r=0.06):
 
 # --- soft glow ball (sun halo, eye glow): emissive VOLUME whose brightness falls off from the centre
 def glow_mat(name, col, strength=8.0, power=3.0):
+    # no MixRGB here: Blender 5.3 Cycles crashes optimising a volume graph that contains a Mix node
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear()
     out = nt.nodes.new('ShaderNodeOutputMaterial')
@@ -306,11 +307,10 @@ def glow_mat(name, col, strength=8.0, power=3.0):
     nt.links.new(tc.outputs['Object'], g.inputs['Vector'])
     pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = power
     nt.links.new(g.outputs['Fac'], pw.inputs[0])
-    mix = nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type = 'MULTIPLY'; mix.inputs['Fac'].default_value = 1.0
-    mix.inputs['Color1'].default_value = (*col, 1)
-    nt.links.new(pw.outputs[0], mix.inputs['Color2'])
-    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = strength
-    nt.links.new(mix.outputs[0], em.inputs['Color'])
+    st = nt.nodes.new('ShaderNodeMath'); st.operation = 'MULTIPLY'; st.name = 'GLOWSTR'; st.inputs[1].default_value = strength
+    nt.links.new(pw.outputs[0], st.inputs[0])
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (*col, 1)
+    nt.links.new(st.outputs[0], em.inputs['Strength'])
     nt.links.new(em.outputs[0], out.inputs['Volume'])
     return m
 
@@ -646,6 +646,11 @@ def show(o, t_on, t_off=None):
 
 def emis_fade(m, t0, t1, v0, v1):
     nt = m.node_tree
+    if 'GLOWSTR' in nt.nodes:
+        sock = nt.nodes['GLOWSTR'].inputs[1]
+        sock.default_value = v0; sock.keyframe_insert('default_value', frame=F(t0))
+        sock.default_value = v1; sock.keyframe_insert('default_value', frame=F(t1))
+        return
     e = None
     for n in nt.nodes:
         if n.type == 'EMISSION':
