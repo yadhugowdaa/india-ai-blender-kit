@@ -72,7 +72,7 @@ for hx_ in (-5.2, 5.2):
     bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=3.0, depth=6.0, location=(0, 0, 0), rotation=(0, math.radians(90), 0))
     hg = bpy.context.object
     hbm = bmesh.new(); hbm.from_mesh(hg.data)
-    bmesh.ops.bisect_plane(hbm, geom=hbm.verts[:] + hbm.edges[:] + hbm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+    bmesh.ops.bisect_plane(hbm, geom=hbm.verts[:] + hbm.edges[:] + hbm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_outer=True)
     hbm.to_mesh(hg.data); hbm.free()
     hg.location = loc; hg.rotation_euler = (rot.x, rot.y + math.radians(90), rot.z + math.radians(90))
     hg.data.materials.append(steel)
@@ -98,7 +98,7 @@ for k in range(8):
     loc, rot = on_planet(R, 0, 0.0 + k * 2.4, 0.015)
     bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot); st_ = bpy.context.object; st_.scale = (0.18, 1.1, 1); st_.data.materials.append(stripe)
 # ---- light: grey-red sky; sun and moon whip over 3 times on "day and night"
-w, cr_sky, bg = gradient_world((0.1, 0.025, 0.03), (0.95, 0.38, 0.16), 1.1, z0=0.0, z1=0.3)
+w, cr_sky, bg = gradient_world((0.1, 0.025, 0.03), (0.95, 0.38, 0.16), 1.1, z0=0.0, z1=0.14)
 S = sun((math.radians(55), 0, math.radians(30)), 3.0, (1.0, 0.78, 0.6), 3)
 t = 40.9
 for c in range(3):
@@ -111,8 +111,8 @@ S.rotation_euler = (math.radians(55), 0, math.radians(30 + 3 * 360)); S.keyframe
 linear_keys(S)
 key_val(S.data, 'energy', 43.2, 3.0); key_val(S.data, 'energy', 44.6, 0.0)
 key_input(bg.inputs['Strength'], 43.2, 1.1); key_input(bg.inputs['Strength'], 44.6, 0.0)
-sg_ = glow_ball((8, 140, 22), 35, (1.0, 0.4, 0.15), 1.4, 2.5, 'redsun')
-sc_ = glow_ball((8, 140, 22), 5, (1.0, 0.75, 0.45), 18, 3.0, 'redsuncore')
+sg_ = glow_ball((6, 140, 9), 40, (1.0, 0.4, 0.15), 1.4, 2.5, 'redsun')
+sc_ = glow_ball((6, 140, 9), 7, (1.0, 0.75, 0.45), 18, 3.0, 'redsuncore')
 lamp = area((0, 4, 6), (0, 0, 0), 0, 14, (1.0, 0.7, 0.5))
 key_val(lamp.data, 'energy', 43.2, 0); key_val(lamp.data, 'energy', 43.21, 0)
 hz, hv = haze_volume((80, 80, 30), 0.0003, (0.9, 0.55, 0.4), (0, 30, 8))
@@ -130,4 +130,5 @@ ease_all()
 setup_render(F0, F1, spp=28)
 scene().render.motion_blur_shutter = 0.15
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'renders', 'frames')
-run(F0, F1, OUT)
+if os.environ.get("PROBE"): exec(open(os.environ["PROBE"]).read())
+else: run(F0, F1, OUT)

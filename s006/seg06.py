@@ -14,8 +14,8 @@ grass = mat('grass', (0.18, 0.32, 0.12), 0.9)
 noise_color(grass, 5, (0.12, 0.22, 0.08), (0.25, 0.4, 0.15), 0.3)
 soil = mat('soil', (0.1, 0.07, 0.05), 0.95)
 P = planet(R, grass, soil, cut=False)
-cobble = mat('street', (0.3, 0.29, 0.28), 0.8)
-noise_color(cobble, 60, (0.2, 0.19, 0.19), (0.38, 0.36, 0.34), 0.4)
+cobble = mat('street', (0.42, 0.34, 0.27), 0.8)
+noise_color(cobble, 60, (0.3, 0.24, 0.19), (0.52, 0.42, 0.33), 0.4)
 # ---- wall material that turns carrot orange in a wave (by object X)
 def wave_mat(name, base, target):
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -94,6 +94,13 @@ for lv in range(6):
             inst(JAR, (1.95 + r_ * 0.13, 7.9 + k * 0.125, zz), (0, 0, random.uniform(0, 6)), random.uniform(0.95, 1.05))
 bpy.ops.mesh.primitive_cube_add(size=1, location=(2.35, 9.5, zq(0, 9.5) + 1.3)); bk = bpy.context.object
 bk.scale = (0.1, 3.6, 2.6); bk.data.materials.append(shelf)
+# shop awning over the jam shelf + shoppers reaching for jars
+awA = mat('jawA', (0.85, 0.35, 0.08), 0.8); awB = mat('jawB', (0.95, 0.9, 0.8), 0.8)
+for k in range(12):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(1.75, 7.8 + k * 0.3 + 0.15, zq(0, 9.5) + 2.75)); aw = bpy.context.object
+    aw.scale = (0.9, 0.3, 0.03); aw.rotation_euler = (0, math.radians(-18), 0); aw.data.materials.append(awA if k % 2 == 0 else awB)
+sg_, sgm = text('Carrot Jam', 0.32, (2.25, 9.5, zq(0, 9.5) + 2.45), col=(0.25, 0.1, 0.03), es=0.0)
+sg_.rotation_euler = (math.radians(90), 0, math.radians(-90))
 # end of the street: a stall with a tray of carrot fudge
 fud = mat('fudge', (0.72, 0.32, 0.08), 0.3)
 noise_color(fud, 40, (0.42, 0.16, 0.035), (0.62, 0.28, 0.07), 0.5)
@@ -135,7 +142,11 @@ for k in range(10):
     x = random.choice((-0.6, 0.6, 1.2)); y = random.uniform(9, 19)
     if 14.5 < y < 18 and abs(x) < 1.3:
         continue
+    if y < 12.0 and x > 0:
+        continue
     o = inst(random.choice(people), (x, y, zq(x, y)), (0, 0, random.choice((0, math.pi)) + random.uniform(-.4, .4)))
+for (x, y, rz, pi_) in ((1.3, 12.3, -math.pi / 2, 3), (1.25, 13.1, math.pi, 0), (1.35, 6.6, 0, 1)):
+    inst(people[pi_], (x, y, zq(x, y)), (0, 0, rz))
 # ---- daylight: soft grey-blue wartime sky
 gradient_world((0.16, 0.36, 0.82), (1.0, 0.72, 0.45), 1.4, z0=-0.02, z1=0.35)
 sun((math.radians(62), 0, math.radians(150)), 4.2, (1.0, 0.82, 0.6), 2)
