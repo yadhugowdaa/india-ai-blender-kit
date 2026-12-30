@@ -9,13 +9,14 @@ F0, F1 = 1161, 1372
 reset()
 random.seed(77)
 R = 26.0
-grass = mat('grass', (0.25, 0.22, 0.2), 0.9)
-noise_color(grass, 5, (0.18, 0.16, 0.15), (0.32, 0.28, 0.25), 0.3)
+grass = mat('grass', (0.13, 0.15, 0.08), 0.9)
+noise_color(grass, 9, (0.07, 0.09, 0.05), (0.11, 0.13, 0.07), 0.2)
 soil = mat('soil', (0.1, 0.07, 0.05), 0.95)
 P = planet(R, grass, soil, cut=False)
 conc = mat('apron', (0.35, 0.33, 0.32), 0.8)
 noise_color(conc, 20, (0.25, 0.24, 0.23), (0.4, 0.38, 0.36), 0.2)
 for k in range(10):
+    continue
     loc, rot = on_planet(R, 0, -2 + k * 2.0, 0.01)
     bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot); a_ = bpy.context.object
     a_.scale = (12, 2.05, 1); a_.data.materials.append(conc)
@@ -98,21 +99,49 @@ for k in range(8):
     loc, rot = on_planet(R, 0, 0.0 + k * 2.4, 0.015)
     bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot); st_ = bpy.context.object; st_.scale = (0.18, 1.1, 1); st_.data.materials.append(stripe)
 # ---- light: grey-red sky; sun and moon whip over 3 times on "day and night"
-w, cr_sky, bg = gradient_world((0.1, 0.025, 0.03), (0.95, 0.38, 0.16), 1.1, z0=0.0, z1=0.14)
+w, bg = sky_world(2.0, 0, 0.22, tint=(1.0, 0.6, 0.5), air=1.6, dust=3.0, z_shift=0.32)
 S = sun((math.radians(55), 0, math.radians(30)), 3.0, (1.0, 0.78, 0.6), 3)
 t = 40.9
 for c in range(3):
-    key_val(S.data, 'energy', t, 3.0); key_input(bg.inputs['Strength'], t, 1.1)
-    key_val(S.data, 'energy', t + 0.3, 0.05); key_input(bg.inputs['Strength'], t + 0.3, 0.08)
-    key_val(S.data, 'energy', t + 0.6, 3.0); key_input(bg.inputs['Strength'], t + 0.6, 1.1)
+    key_val(S.data, 'energy', t, 3.0); key_input(bg.inputs['Strength'], t, 0.22)
+    key_val(S.data, 'energy', t + 0.3, 0.05); key_input(bg.inputs['Strength'], t + 0.3, 0.02)
+    key_val(S.data, 'energy', t + 0.6, 3.0); key_input(bg.inputs['Strength'], t + 0.6, 0.22)
     t += 0.6
 S.rotation_euler = (math.radians(55), 0, math.radians(30)); S.keyframe_insert('rotation_euler', frame=F(40.9))
 S.rotation_euler = (math.radians(55), 0, math.radians(30 + 3 * 360)); S.keyframe_insert('rotation_euler', frame=F(42.7))
 linear_keys(S)
 key_val(S.data, 'energy', 43.2, 3.0); key_val(S.data, 'energy', 44.6, 0.0)
-key_input(bg.inputs['Strength'], 43.2, 1.1); key_input(bg.inputs['Strength'], 44.6, 0.0)
-sg_ = glow_ball((6, 140, 9), 40, (1.0, 0.4, 0.15), 1.4, 2.5, 'redsun')
-sc_ = glow_ball((6, 140, 9), 7, (1.0, 0.75, 0.45), 18, 3.0, 'redsuncore')
+key_input(bg.inputs['Strength'], 43.2, 0.22); key_input(bg.inputs['Strength'], 44.6, 0.0)
+sg_ = None
+# red-lit cloud bands, a windsock, fuel drums, and German crosses on the hangars
+for i in range(10):
+    cloud_card((random.uniform(-60, 60), random.uniform(70, 130), random.uniform(10, 34)), (random.uniform(30, 60), random.uniform(4, 8)), 0, i + 70, (1.0, 0.5, 0.32), 0.55, 0.75)
+blk = mat('kreuzB', (0.02, 0.02, 0.02), 0.6); wht = mat('kreuzW', (0.85, 0.85, 0.82), 0.6)
+def kreuz(loc, sz, rx=90.0):
+    n_ = Vector((0, -math.sin(math.radians(rx)), math.cos(math.radians(rx))))
+    for (w_, h_, m_, dy) in ((1.0, 0.36, wht, 0.01), (0.36, 1.0, wht, 0.01), (0.86, 0.2, blk, 0.02), (0.2, 0.86, blk, 0.02)):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=tuple(Vector(loc) + n_ * dy), rotation=(math.radians(rx), 0, 0)); k_ = bpy.context.object
+        k_.scale = (w_ * sz, h_ * sz, 1); k_.data.materials.append(m_)
+bpy.context.view_layer.update()
+for hx_ in (-5.2, 5.2):
+    o_ = Vector((0, -6.0, 5.0)); d_ = (Vector((hx_ * 0.62, 7.5, 0.4)) - o_).normalized()
+    hit, hp, hn, _i, ho, _m = scene().ray_cast(bpy.context.evaluated_depsgraph_get(), o_, d_)
+    if hit and ho.name.startswith('Cylinder'):
+        q_ = hn.to_track_quat('Z', 'Y').to_euler()
+        for (w_, h_, m_, dy) in ((1.0, 0.36, wht, 0.02), (0.36, 1.0, wht, 0.02), (0.86, 0.2, blk, 0.035), (0.2, 0.86, blk, 0.035)):
+            bpy.ops.mesh.primitive_plane_add(size=1, location=tuple(hp + hn * dy), rotation=q_); k_ = bpy.context.object
+            k_.scale = (w_ * 1.3, h_ * 1.3, 1); k_.data.materials.append(m_)
+    else:
+        print('KREUZ MISS', hx_, hit and ho.name)
+drum = mat('drum', (0.3, 0.32, 0.18), 0.5, 0.4)
+for i in range(14):
+    x = random.choice((-1, 1)) * random.uniform(7.0, 8.5); y = random.uniform(3, 9)
+    l_, r_ = on_planet(R, x, y, 0.3)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.22, depth=0.6, location=l_, rotation=r_); bpy.context.object.data.materials.append(drum)
+sockm = mat('sock', (0.95, 0.4, 0.1), 0.7)
+l_, r_ = on_planet(R, 7.5, 11.5, 0)
+bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.05, depth=4.5, location=(l_[0], l_[1], l_[2] + 2.25)); bpy.context.object.data.materials.append(mast)
+bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.25, radius2=0.12, depth=1.4, location=(l_[0] - 0.7, l_[1], l_[2] + 4.3), rotation=(0, math.radians(-80), 0)); bpy.context.object.data.materials.append(sockm)
 lamp = area((0, 4, 6), (0, 0, 0), 0, 14, (1.0, 0.7, 0.5))
 key_val(lamp.data, 'energy', 43.2, 0); key_val(lamp.data, 'energy', 43.21, 0)
 hz, hv = haze_volume((80, 80, 30), 0.0003, (0.9, 0.55, 0.4), (0, 30, 8))

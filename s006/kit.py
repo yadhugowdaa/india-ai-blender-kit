@@ -924,3 +924,56 @@ def cloud_card(loc, size, rot_z=0.0, seed=0, col=(1, 1, 1), bright=1.0, alpha=0.
     except Exception:
         pass
     return o, em
+
+def sky_world(elev_deg, rot_deg, strength=0.3, tint=(1, 1, 1), air=1.0, dust=1.0, ozone=1.0, name='sky', sun_disc=False, below=None, below_mul=0.55, z_shift=0.0):
+    """physical sky (Nishita / Single Scattering) with a colour tint; returns (world, bg)."""
+    w = bpy.data.worlds.new(name); scene().world = w; w.use_nodes = True
+    nt = w.node_tree
+    sk = nt.nodes.new('ShaderNodeTexSky')
+    for t_ in ('NISHITA', 'SINGLE_SCATTERING', 'MULTIPLE_SCATTERING'):
+        try:
+            sk.sky_type = t_; break
+        except Exception:
+            pass
+    for k_, v_ in (('sun_elevation', math.radians(elev_deg)), ('sun_rotation', math.radians(rot_deg)), ('air_density', air),
+                   ('dust_density', dust), ('ozone_density', ozone), ('sun_disc', sun_disc), ('altitude', 0.0)):
+        try:
+            setattr(sk, k_, v_)
+        except Exception:
+            pass
+    if z_shift:
+        # lower the sky's horizon so its glow meets the small planet's curved edge
+        tc0 = nt.nodes.new('ShaderNodeTexCoord'); ad = nt.nodes.new('ShaderNodeVectorMath'); ad.operation = 'ADD'
+        ad.inputs[1].default_value = (0, 0, z_shift)
+        nt.links.new(tc0.outputs['Generated'], ad.inputs[0])
+        nr = nt.nodes.new('ShaderNodeVectorMath'); nr.operation = 'NORMALIZE'; nt.links.new(ad.outputs[0], nr.inputs[0])
+        nt.links.new(nr.outputs[0], sk.inputs['Vector'])
+    mx = nt.nodes.new('ShaderNodeVectorMath'); mx.operation = 'MULTIPLY'
+    mx.inputs[1].default_value = tint
+    nt.links.new(sk.outputs['Color'], mx.inputs[0])
+    bg = nt.nodes['Background']
+    src = mx.outputs[0]
+    if below is not None:
+        # the sky model is black under the horizon: fill it (seen past the planet curve) with a horizon colour
+        # sample the sky just above the horizon by flattening the view vector
+        tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ')
+        nt.links.new(tc.outputs['Generated'], sp.inputs[0])
+        cb = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(sp.outputs['X'], cb.inputs['X']); nt.links.new(sp.outputs['Y'], cb.inputs['Y'])
+        cb.inputs['Z'].default_value = below
+        sk2 = nt.nodes.new('ShaderNodeTexSky')
+        for a_ in ('sky_type', 'sun_elevation', 'sun_rotation', 'air_density', 'dust_density', 'ozone_density', 'sun_disc', 'altitude'):
+            try:
+                setattr(sk2, a_, getattr(sk, a_))
+            except Exception:
+                pass
+        nt.links.new(cb.outputs[0], sk2.inputs['Vector'])
+        mx2 = nt.nodes.new('ShaderNodeVectorMath'); mx2.operation = 'MULTIPLY'; mx2.inputs[1].default_value = tuple(c * below_mul for c in tint)
+        nt.links.new(sk2.outputs['Color'], mx2.inputs[0])
+        lt = nt.nodes.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = 0.0
+        nt.links.new(sp.outputs['Z'], lt.inputs[0])
+        mix = nt.nodes.new('ShaderNodeMixRGB')
+        nt.links.new(lt.outputs[0], mix.inputs['Fac']); nt.links.new(mx.outputs[0], mix.inputs['Color1']); nt.links.new(mx2.outputs[0], mix.inputs['Color2'])
+        src = mix.outputs['Color']
+    nt.links.new(src, bg.inputs['Color'])
+    bg.inputs['Strength'].default_value = strength
+    return w, bg
