@@ -28,9 +28,9 @@ for yy in [i * 1.6 for i in range(3, 14)]:
 # ---- newspaper material (luffy's blank page image 17 if present)
 pth = os.path.join(IMG, '17.jpg')
 if os.path.exists(pth):
-    paper, ptx = image_mat('paper', pth, emission=0.0, rough=0.9)
+    paper, ptx = image_mat('paper', pth, emission=0.25, rough=0.9)
 else:
-    paper = mat('paper', (0.85, 0.82, 0.74), 0.9)
+    paper = mat('paper', (0.85, 0.82, 0.74), 0.9, emis=(0.85, 0.82, 0.74), es=0.3)
     noise_color(paper, 80, (0.7, 0.68, 0.6), (0.9, 0.88, 0.8), 0.05)
 bpy.ops.mesh.primitive_plane_add(size=1); NP = bpy.context.object
 NP.scale = (0.42, 0.6, 1); bpy.ops.object.transform_apply(scale=True)
@@ -124,7 +124,51 @@ tce, mce = text("Cat's Eyes", 3.0, (0, 40, 12.5), col=(1.0, 0.95, 0.85), es=0.0)
 emis_fade(mce, 30.9, 31.4, 0.0, 2.2)
 show(tce, 30.85)
 # ---- night
-gradient_world((0.008, 0.012, 0.03), (0.05, 0.06, 0.1), 1.0, z0=-0.02, z1=0.35)
+gradient_world((0.006, 0.012, 0.045), (0.1, 0.17, 0.32), 1.0, z0=-0.02, z1=0.3)
+starm = emit_mat('star', (0.9, 0.92, 1.0), 14.0)
+for i in range(380):
+    th = random.uniform(-1.2, 1.2); ph = random.uniform(0.25, 1.2)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=random.uniform(0.06, 0.16), location=(140 * math.sin(th) * math.cos(ph), 140 * math.cos(th) * math.cos(ph), 140 * math.sin(ph))); bpy.context.object.data.materials.append(starm)
+# ---- searchlights
+beam = bpy.data.materials.new('beam'); beam.use_nodes = True
+bnt = beam.node_tree; bnt.nodes.clear()
+bo_ = bnt.nodes.new('ShaderNodeOutputMaterial')
+add = bnt.nodes.new('ShaderNodeAddShader')
+trn = bnt.nodes.new('ShaderNodeBsdfTransparent'); em = bnt.nodes.new('ShaderNodeEmission')
+em.inputs['Color'].default_value = (0.75, 0.82, 1.0, 1); em_beam = em
+gtc = bnt.nodes.new('ShaderNodeTexCoord'); gsep = bnt.nodes.new('ShaderNodeSeparateXYZ')
+bnt.links.new(gtc.outputs['Generated'], gsep.inputs[0])
+gmr = bnt.nodes.new('ShaderNodeMapRange'); gmr.inputs['To Min'].default_value = 0.6; gmr.inputs['To Max'].default_value = 0.0
+bnt.links.new(gsep.outputs['Z'], gmr.inputs['Value'])
+BEAMS = bnt.nodes.new('ShaderNodeValue'); BEAMS.outputs[0].default_value = 1.0
+bm2 = bnt.nodes.new('ShaderNodeMath'); bm2.operation = 'MULTIPLY'
+bnt.links.new(gmr.outputs['Result'], bm2.inputs[0]); bnt.links.new(BEAMS.outputs[0], bm2.inputs[1])
+lw = bnt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
+inv = bnt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+bnt.links.new(lw.outputs['Facing'], inv.inputs[1])
+pw_ = bnt.nodes.new('ShaderNodeMath'); pw_.operation = 'POWER'; pw_.inputs[1].default_value = 2.5
+bnt.links.new(inv.outputs[0], pw_.inputs[0])
+bm3 = bnt.nodes.new('ShaderNodeMath'); bm3.operation = 'MULTIPLY'
+bnt.links.new(bm2.outputs[0], bm3.inputs[0]); bnt.links.new(pw_.outputs[0], bm3.inputs[1])
+bnt.links.new(bm3.outputs[0], em.inputs['Strength'])
+bnt.links.new(trn.outputs[0], add.inputs[0]); bnt.links.new(em.outputs[0], add.inputs[1]); bnt.links.new(add.outputs[0], bo_.inputs['Surface'])
+for i, (x, y) in enumerate([(-9, 10), (-4, 14), (5, 11), (10, 13)]):
+    loc, rot = on_planet(R, x, y, 0.1)
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.15, radius2=1.6, depth=34, location=(0, 0, 17), end_fill_type='NOTHING')
+    c = bpy.context.object; c.data.materials.append(beam)
+    bpy.ops.object.transform_apply(location=True)
+    c.location = loc
+    a0 = random.uniform(-0.5, 0.5)
+    c.rotation_euler = (math.radians(random.uniform(-28, -12)), a0, 0)
+    c.keyframe_insert('rotation_euler', frame=728)
+    c.rotation_euler = (math.radians(random.uniform(-28, -12)), a0 + random.uniform(-0.35, 0.35), 0)
+    c.keyframe_insert('rotation_euler', frame=965)
+    for a_ in ('visible_shadow', 'visible_diffuse', 'visible_glossy', 'visible_transmission'):
+        try:
+            setattr(c, a_, False)
+        except Exception:
+            pass
+
 MS = sun((math.radians(-55), 0, math.radians(-20)), 0.12, (0.6, 0.7, 1.0), 1)
 key_area = area((0, -8, 11), (math.radians(60), 0, 0), 0, 3, (1.0, 0.95, 0.85))
 key_val(key_area.data, 'energy', 27.2, 0); key_val(key_area.data, 'energy', 27.8, 260); key_val(key_area.data, 'energy', 29.2, 260); key_val(key_area.data, 'energy', 29.6, 0)
