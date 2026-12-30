@@ -99,7 +99,7 @@ awA = mat('jawA', (0.85, 0.35, 0.08), 0.8); awB = mat('jawB', (0.95, 0.9, 0.8), 
 for k in range(12):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(1.75, 7.8 + k * 0.3 + 0.15, zq(0, 9.5) + 2.75)); aw = bpy.context.object
     aw.scale = (0.9, 0.3, 0.03); aw.rotation_euler = (0, math.radians(-18), 0); aw.data.materials.append(awA if k % 2 == 0 else awB)
-sg_, sgm = text('Carrot Jam', 0.32, (2.25, 9.5, zq(0, 9.5) + 2.45), col=(0.25, 0.1, 0.03), es=0.0)
+sg_, sgm = text('Carrot Jam', 0.34, (2.28, 9.5, zq(0, 9.5) + 2.5), col=(1.0, 0.85, 0.55), es=1.2)
 sg_.rotation_euler = (math.radians(90), 0, math.radians(-90))
 # end of the street: a stall with a tray of carrot fudge
 fud = mat('fudge', (0.72, 0.32, 0.08), 0.3)
@@ -142,10 +142,10 @@ for k in range(10):
     x = random.choice((-0.6, 0.6, 1.2)); y = random.uniform(9, 19)
     if 14.5 < y < 18 and abs(x) < 1.3:
         continue
-    if y < 12.0 and x > 0:
+    if y < 12.0:
         continue
     o = inst(random.choice(people), (x, y, zq(x, y)), (0, 0, random.choice((0, math.pi)) + random.uniform(-.4, .4)))
-for (x, y, rz, pi_) in ((1.3, 12.3, -math.pi / 2, 3), (1.25, 13.1, math.pi, 0), (1.35, 6.6, 0, 1)):
+for (x, y, rz, pi_) in ((1.3, 11.3, -math.pi / 2 + 0.4, 1), (1.25, 13.1, math.pi, 0)):
     inst(people[pi_], (x, y, zq(x, y)), (0, 0, rz))
 # ---- daylight: soft grey-blue wartime sky
 gradient_world((0.16, 0.36, 0.82), (1.0, 0.72, 0.45), 1.4, z0=-0.02, z1=0.35)
@@ -159,8 +159,8 @@ cam_key(cam, tgt, 32.2, (0.0, -21.0, 7.5), (0.0, 8.0, 1.0), 30)
 cam_key(cam, tgt, 34.2, (0.0, -8.0, 3.5), (0.0, 8.0, 0.8), 30)
 cam_key(cam, tgt, 34.9, (0.2, 2.0, zq(0, 2) + 1.5), (-2.0, 4.6, zq(0, 5) + 1.3), 30)
 cam_key(cam, tgt, 35.6, (0.4, 3.6, zq(0, 3.6) + 1.45), (-2.0, 5.2, zq(0, 5) + 1.3), 30)
-cam_key(cam, tgt, 36.15, (0.4, 7.6, zq(0, 7.6) + 1.3), (2.0, 9.3, zq(0, 9.5) + 1.2), 32)
-cam_key(cam, tgt, 36.95, (0.5, 8.4, zq(0, 8.4) + 1.25), (2.0, 9.8, zq(0, 9.5) + 1.1), 32)
+cam_key(cam, tgt, 36.15, (-1.9, 9.1, zq(0, 9.1) + 1.3), (2.0, 9.5, zq(0, 9.5) + 1.05), 30)
+cam_key(cam, tgt, 36.95, (-1.5, 9.9, zq(0, 9.9) + 1.25), (2.0, 9.7, zq(0, 9.5) + 1.0), 30)
 cam_key(cam, tgt, 37.45, (0.0, 15.35, tz + 0.95), (0.0, ty + 0.1, tz + 0.05), 34)
 cam_key(cam, tgt, 38.7, (0.0, 15.6, tz + 0.75), (0.0, ty + 0.1, tz + 0.05), 36)
 ease_all()

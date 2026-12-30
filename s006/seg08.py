@@ -84,7 +84,7 @@ for sx in (-1, 1):
     bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.004, depth=0.12, location=(sx * 0.03, 0.52, 0.0), rotation=(math.radians(90), 0, 0)); a_ = bpy.context.object; a_.data.materials.append(aer); a_.parent = FT
     bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=0.02, radius2=0, depth=0.04, location=(sx * 0.03, 0.59, 0.0), rotation=(math.radians(-90), 0, 0)); a2 = bpy.context.object; a2.data.materials.append(aer); a2.parent = FT
 tr_, mr_ = text('Radar', 0.55, (0, 9.0, pz + 3.4), col=(0.6, 0.9, 1.0), es=0.0)
-emis_fade(mr_, 50.6, 51.1, 0.0, 2.4)
+emis_fade(mr_, 50.6, 51.1, 0.0, 4.0)
 show(tr_, 50.55)
 # ---- night light
 gradient_world((0.012, 0.025, 0.07), (0.16, 0.22, 0.4), 1.0, z0=-0.02, z1=0.4)
@@ -98,12 +98,12 @@ bpy.context.view_layer.update()
 NW = FT.matrix_world @ Vector((0, 0.4, 0))
 side = FT.matrix_world.to_3x3() @ Vector((1, 0, 0)); side.normalize()
 fwd = FT.matrix_world.to_3x3() @ Vector((0, 1, 0)); fwd.normalize()
-C1 = NW + side * 6.5 + fwd * 6.0 + Vector((0, 0, 3.2))
-C2 = NW + side * 5.2 + fwd * 4.6 + Vector((0, 0, 2.6))
+C1 = NW + side * 9.5 + fwd * 2.5 + Vector((0, 0, 2.4))
+C2 = NW + side * 8.0 + fwd * 1.8 + Vector((0, 0, 2.0))
 # moon low behind the plane (opposite the camera) for a backlit silhouette + rim
 back = (NW - (C1 - NW).normalized() * 60) - side * 4 + Vector((0, 0, 14))
-glow_ball(tuple(back), 3.2, (0.85, 0.92, 1.0), 30, 4.0, 'mooncore')
-glow_ball(tuple(back), 22, (0.45, 0.6, 1.0), 1.2, 2.5, 'moonhalo')
+glow_ball(tuple(back), 1.8, (0.9, 0.93, 1.0), 22, 5.0, 'mooncore')
+glow_ball(tuple(back), 30, (0.4, 0.55, 1.0), 1.0, 1.8, 'moonhalo')
 rimL = area(tuple(NW - (C1 - NW).normalized() * 6 + Vector((0, 0, 3))), (0, 0, 0), 900, 5, (0.6, 0.75, 1.0))
 rimL.rotation_euler = (C1 - rimL.location).to_track_quat('-Z', 'Y').to_euler()
 # runway lamps leading away behind the plane
@@ -115,15 +115,14 @@ for k in range(14):
         q = NW + perp * (sx * 1.4) + dh * (0.8 + k * 0.45) - dh * 4.0
         q.z = surf_z(R, q.x, q.y) + 0.06
         bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4, radius=0.035, location=tuple(q)); lp = bpy.context.object; lp.data.materials.append(lampm)
-tr_.location = NW + Vector((0, 0, 1.25)) - fwd * 0.6
-tr_.rotation_euler = (math.radians(90), 0, math.atan2(side.y, side.x) + math.radians(90))
 # ---- camera: on the plate, then pushes past it to the plane's nose
 cam, tgt = camera(35, fstop=2.8)
 cam_key(cam, tgt, 45.75, (0.15, 0.6, tz + 1.15), (0.0, 2.0, tz + 0.8), 40)
 cam_key(cam, tgt, 47.6, (0.1, 0.9, tz + 1.1), (0.0, 2.0, tz + 0.8), 40)
 cam_key(cam, tgt, 48.9, (0.3, 2.4, tz + 1.2), (0.5, 7.0, pz + 1.2), 35)
-cam_key(cam, tgt, 49.9, tuple(C1), tuple(NW), 35)
-cam_key(cam, tgt, 52.5, tuple(C2), tuple(NW + Vector((0, 0, 0.25))), 35)
+cam_key(cam, tgt, 49.9, tuple(C1), tuple(NW - fwd * 1.1), 35)
+cam_key(cam, tgt, 52.5, tuple(C2), tuple(NW + Vector((0, 0, 0.25)) - fwd * 1.1), 35)
+tr_.parent = cam; tr_.location = (0, 11.0, -40); tr_.rotation_euler = (0, 0, 0); tr_.scale = (4.6, 4.6, 4.6)
 ease_all()
 setup_render(F0, F1, spp=28)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'renders', 'frames')
