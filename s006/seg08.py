@@ -87,7 +87,7 @@ tr_, mr_ = text('Radar', 0.55, (0, 9.0, pz + 3.4), col=(0.6, 0.9, 1.0), es=0.0)
 emis_fade(mr_, 50.6, 51.1, 0.0, 2.4)
 show(tr_, 50.55)
 # ---- night light
-gradient_world((0.008, 0.012, 0.03), (0.05, 0.06, 0.1), 1.0, z0=-0.02, z1=0.35)
+gradient_world((0.012, 0.025, 0.07), (0.16, 0.22, 0.4), 1.0, z0=-0.02, z1=0.4)
 sun((math.radians(-55), 0, math.radians(-20)), 0.25, (0.6, 0.7, 1.0), 1)
 k1 = area((-2.5, -0.5, tz + 2.2), (math.radians(50), 0, math.radians(-40)), 70, 2, (1.0, 0.8, 0.55))   # warm lamp on the plate
 k2 = area((3, 3, pz + 3), (math.radians(40), 0, math.radians(30)), 120, 4, (0.55, 0.65, 1.0))
@@ -98,8 +98,23 @@ bpy.context.view_layer.update()
 NW = FT.matrix_world @ Vector((0, 0.4, 0))
 side = FT.matrix_world.to_3x3() @ Vector((1, 0, 0)); side.normalize()
 fwd = FT.matrix_world.to_3x3() @ Vector((0, 1, 0)); fwd.normalize()
-C1 = NW + side * 5.0 + fwd * 2.2 + Vector((0, 0, 0.6))
-C2 = NW + side * 4.0 + fwd * 1.6 + Vector((0, 0, 0.45))
+C1 = NW + side * 6.5 + fwd * 6.0 + Vector((0, 0, 3.2))
+C2 = NW + side * 5.2 + fwd * 4.6 + Vector((0, 0, 2.6))
+# moon low behind the plane (opposite the camera) for a backlit silhouette + rim
+back = (NW - (C1 - NW).normalized() * 60) - side * 4 + Vector((0, 0, 14))
+glow_ball(tuple(back), 3.2, (0.85, 0.92, 1.0), 30, 4.0, 'mooncore')
+glow_ball(tuple(back), 22, (0.45, 0.6, 1.0), 1.2, 2.5, 'moonhalo')
+rimL = area(tuple(NW - (C1 - NW).normalized() * 6 + Vector((0, 0, 3))), (0, 0, 0), 900, 5, (0.6, 0.75, 1.0))
+rimL.rotation_euler = (C1 - rimL.location).to_track_quat('-Z', 'Y').to_euler()
+# runway lamps leading away behind the plane
+lampm = emit_mat('rwlamp', (1.0, 0.75, 0.4), 9.0)
+for k in range(14):
+    for sx in (-1, 1):
+        dh = (C1 - NW); dh.z = 0; dh.normalize()
+        perp = Vector((-dh.y, dh.x, 0))
+        q = NW + perp * (sx * 1.4) + dh * (0.8 + k * 0.45) - dh * 4.0
+        q.z = surf_z(R, q.x, q.y) + 0.06
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4, radius=0.035, location=tuple(q)); lp = bpy.context.object; lp.data.materials.append(lampm)
 tr_.location = NW + Vector((0, 0, 1.25)) - fwd * 0.6
 tr_.rotation_euler = (math.radians(90), 0, math.atan2(side.y, side.x) + math.radians(90))
 # ---- camera: on the plate, then pushes past it to the plane's nose

@@ -102,7 +102,12 @@ for yy in [1.0 + i * 0.55 for i in range(24)]:
         n += 1
 print('CROWD', n)
 # ---- light: dusk-blue, spotlight hits the carrot on "carrots"
-gradient_world((0.05, 0.07, 0.16), (0.35, 0.3, 0.38), 1.0, z0=-0.02, z1=0.3)
+gradient_world((0.1, 0.22, 0.55), (1.0, 0.55, 0.3), 1.3, z0=-0.02, z1=0.2)
+glow_ball((9, SY + 70, sz + 5), 5.0, (1, 0.88, 0.65), 25, 4.0, 'csuncore')
+glow_ball((9, SY + 70, sz + 5), 38, (1, 0.6, 0.3), 1.4, 2.5, 'csunhalo')
+fk = area((0, SY - 16, sz + 9), (math.radians(55), 0, 0), 2600, 10, (1.0, 0.78, 0.55))
+rk1 = area((-6, SY + 6, sz + 6), (math.radians(-60), 0, math.radians(-140)), 1800, 4, (1.0, 0.6, 0.3))
+rk2 = area((6, SY + 6, sz + 6), (math.radians(-60), 0, math.radians(140)), 1800, 4, (1.0, 0.6, 0.3))
 sun((math.radians(-60), 0, math.radians(-20)), 0.4, (0.65, 0.72, 1.0), 2)
 SP = spot((0, SY - 14, sz + 10), (math.radians(40), 0, 0), 0, (1.0, 0.85, 0.55), 26, 0.8)
 bpy.context.view_layer.update()
@@ -112,7 +117,7 @@ wash = area((0, SY - 2.5, sz + 6), (math.radians(-70), 0, 0), 0, 8, (1.0, 0.7, 0
 key_val(wash.data, 'energy', 65.7, 0); key_val(wash.data, 'energy', 66.0, 1100)
 fl = area((0, SY - 9, sz + 3), (math.radians(80), 0, 0), 1500, 4, (1.0, 0.75, 0.5))
 hlight = area((0, -12.5, hz + 3.5), (0, 0, 0), 120, 3, (1.0, 0.85, 0.6))
-haze_volume((40, 60, 16), 0.012, (0.85, 0.8, 0.9), (0, 12, 4))
+haze_volume((40, 60, 16), 0.0025, (1.0, 0.8, 0.65), (0, 12, 4))
 # ---- camera: in front of the hangar; after the doors close it rises up over the roof to the crowd street
 cam, tgt = camera(30, fstop=5.6)
 cam_key(cam, tgt, 60.7, (2.4, -21.0, hz + 1.6), (0, -12.5, hz + 1.2), 30)
