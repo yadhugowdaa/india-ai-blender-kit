@@ -9,7 +9,7 @@ F0, F1 = 1373, 1574
 reset()
 random.seed(88)
 R = 26.0
-grass = mat('grass', (0.04, 0.07, 0.05), 0.9)
+grass = mat('grass', (0.06, 0.1, 0.08), 0.9)
 noise_color(grass, 6, (0.025, 0.045, 0.035), (0.07, 0.11, 0.08), 0.3)
 soil = mat('soil', (0.05, 0.04, 0.03), 0.95)
 P = planet(R, grass, soil, cut=False)
@@ -115,6 +115,14 @@ for k in range(14):
         q = NW + perp * (sx * 1.4) + dh * (0.8 + k * 0.45) - dh * 4.0
         q.z = surf_z(R, q.x, q.y) + 0.06
         bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4, radius=0.035, location=tuple(q)); lp = bpy.context.object; lp.data.materials.append(lampm)
+# ground crew by the nose with a warm hand lamp (foreground life)
+crew = [figure('crew%d' % i, p_, 'coat', skin=(0.7, 0.53, 0.42), cloth=c_, hat='cap', height=1.75) for i, (p_, c_) in enumerate([('stand', (0.16, 0.18, 0.24)), ('point', (0.2, 0.2, 0.17))])]
+for k_, off in enumerate((Vector((1.6, 0, 0)), Vector((2.3, 0, 0)))):
+    q_ = NW + side * (3.0 + k_ * 0.5) - fwd * (2.6 + k_ * 0.9); q_.z = surf_z(R, q_.x, q_.y)
+    c_o = inst(crew[k_], tuple(q_), (0, 0, math.atan2(-side.y, -side.x) + math.radians(90 + k_ * 25)))
+hl = bpy.data.lights.new('handlamp', 'POINT'); hl.energy = 60; hl.color = (1.0, 0.7, 0.4); hl.shadow_soft_size = 0.2
+hlo = bpy.data.objects.new('handlamp', hl); coll().objects.link(hlo)
+hlo.location = tuple(NW + side * 3.4 - fwd * 2.2 + Vector((0, 0, 0.5)))
 # ---- camera: on the plate, then pushes past it to the plane's nose
 cam, tgt = camera(35, fstop=2.8)
 cam_key(cam, tgt, 45.75, (0.15, 0.6, tz + 1.15), (0.0, 2.0, tz + 0.8), 40)

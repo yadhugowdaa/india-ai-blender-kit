@@ -92,8 +92,8 @@ crowd_src = [figure('cr%d' % i, p, o, skin=(0.75, 0.58, 0.47), cloth=c, hat=h, h
                                                ('point', 'dress', (0.2, 0.32, 0.25), 'bun'), ('stand', 'coat', (0.35, 0.25, 0.2), 'cap')])]
 polem = mat('pole', (0.35, 0.25, 0.15), 0.7); cardm = mat('card', (0.92, 0.88, 0.78), 0.8)
 n = 0
-for yy in [1.0 + i * 0.55 for i in range(24)]:
-    for xx in [-3.0 + j * 0.5 for j in range(13)]:
+for yy in [1.0 + i * 0.45 for i in range(30)]:
+    for xx in [-3.2 + j * 0.42 for j in range(16)]:
         if random.random() < 0.15:
             continue
         x = xx + random.uniform(-0.18, 0.18); y = yy + random.uniform(-0.18, 0.18)
