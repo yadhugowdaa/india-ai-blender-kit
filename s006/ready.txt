@@ -1,1 +1,13 @@
-# scenes cleared for the overnight render, in order (runq.py reads this)
+# scenes cleared for final render, in order
+seg01
+seg02
+seg03
+seg04
+seg05
+seg06
+seg07
+seg08
+seg09
+seg10
+seg11
+assemble
