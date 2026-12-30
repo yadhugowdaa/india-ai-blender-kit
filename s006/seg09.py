@@ -86,7 +86,7 @@ bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03, location=(0.16, -0.05, 0.3)); 
 emis_fade(blip, 58.9, 59.1, 0.0, 20.0)
 emis_fade(blip, 59.6, 60.1, 20.0, 4.0)
 # ---- black sky, no moon ("he never needed any light")
-gradient_world((0.0, 0.0, 0.0), (0.006, 0.008, 0.012), 1.0)
+gradient_world((0.004, 0.008, 0.03), (0.06, 0.1, 0.22), 1.0, z0=-0.6, z1=0.6)
 rim = area((6, 2, 6), (math.radians(-60), 0, math.radians(110)), 120, 6, (0.4, 0.7, 0.9))
 rim2 = area((14, 10, 50), (math.radians(-50), 0, math.radians(120)), 2500, 15, (0.4, 0.6, 0.9))
 fl_ = point((-4, -1, 1.5), 400, (0.5, 0.7, 1.0), 0.5)
