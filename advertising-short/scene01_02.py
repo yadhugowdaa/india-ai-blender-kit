@@ -72,7 +72,7 @@ bpy.ops.mesh.primitive_uv_sphere_add(radius=SR, location=(0, 0, -SR - 160), segm
 sand = bpy.context.active_object; bpy.ops.object.shade_smooth()
 sm, _ = K.streak_grass('sand', (0.16, 0.085, 0.035), (0.55, 0.34, 0.15), sx=30, sy=0.6, sheen=0.0)
 sand.data.materials.append(sm)
-sand.keyframe_insert('location', frame=F(T_SINK0)); sand.location = (0, 0, -SR); sand.keyframe_insert('location', frame=F(T_SINK1))
+sand.keyframe_insert('location', frame=F(5.15)); sand.location = (0, 0, -SR); sand.keyframe_insert('location', frame=F(T_SINK1))
 
 # ---------------- geometry helpers (one mesh per material = fast) ----------------
 class MB:
@@ -471,6 +471,49 @@ for o in txts:
     o.scale = (1, 1, 1); o.keyframe_insert('scale', frame=F(4.3)); o.scale = (0.001, 0.001, 0.001); o.keyframe_insert('scale', frame=F(5.1))
 
 # the city sinks into the sand behind the switch-off wave (shot 2)
+# --- v9: the sinking city reads as real towers under dawn light, the street turns to rippled sand ---
+# (a) stone brightens in the dawn key so dark windows read as a grid (frame 90 keeps the dark night look)
+_sv = wall_col.inputs[6]; _sv.keyframe_insert('default_value', frame=F(T_DAWN0)); _sv.default_value = (0.11, 0.085, 0.066, 1); _sv.keyframe_insert('default_value', frame=F(5.2))
+# (b) sand washes up the facades from a keyed world-height sand line
+_snt = m_walls.node_tree; _sb = [n for n in _snt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+_sg = _snt.nodes.new('ShaderNodeNewGeometry'); _ss = _snt.nodes.new('ShaderNodeSeparateXYZ'); _snt.links.new(_sg.outputs['Position'], _ss.inputs[0])
+_SL = _snt.nodes.new('ShaderNodeValue'); _SL.outputs[0].default_value = -280.0 - 2000.0; _SL.outputs[0].keyframe_insert('default_value', frame=F(T_SINK0) - 1)
+_SL.outputs[0].default_value = -280.0; _SL.outputs[0].keyframe_insert('default_value', frame=F(T_SINK0)); _SL.outputs[0].keyframe_insert('default_value', frame=F(5.15))
+_SL.outputs[0].default_value = -120.0; _SL.outputs[0].keyframe_insert('default_value', frame=F(T_SINK1))
+_sc3 = _snt.nodes.new('ShaderNodeCombineXYZ'); _snt.links.new(_SL.outputs[0], _sc3.inputs[2])
+_sds = _snt.nodes.new('ShaderNodeVectorMath'); _sds.operation = 'DISTANCE'; _snt.links.new(_sg.outputs['Position'], _sds.inputs[0]); _snt.links.new(_sc3.outputs[0], _sds.inputs[1])
+_sd = _snt.nodes.new('ShaderNodeMath'); _sd.operation = 'SUBTRACT'; _snt.links.new(_sds.outputs['Value'], _sd.inputs[0]); _sd.inputs[1].default_value = SR
+_sn = _snt.nodes.new('ShaderNodeTexNoise'); _sn.inputs['Scale'].default_value = 0.08; _snt.links.new(_sg.outputs['Position'], _sn.inputs['Vector'])
+_sj = _snt.nodes.new('ShaderNodeMath'); _sj.operation = 'MULTIPLY_ADD'; _snt.links.new(_sn.outputs['Fac'], _sj.inputs[0]); _sj.inputs[1].default_value = 30.0; _sj.inputs[2].default_value = -15.0
+_sk = _snt.nodes.new('ShaderNodeMath'); _sk.operation = 'SUBTRACT'; _snt.links.new(_sd.outputs[0], _sk.inputs[0]); _snt.links.new(_sj.outputs[0], _sk.inputs[1])
+_sm = _snt.nodes.new('ShaderNodeMapRange'); _sm.interpolation_type = 'SMOOTHSTEP'; _sm.inputs['From Min'].default_value = 9.0; _sm.inputs['From Max'].default_value = 1.0
+_snt.links.new(_sk.outputs[0], _sm.inputs['Value'])
+_sx = _snt.nodes.new('ShaderNodeMix'); _sx.data_type = 'RGBA'; _snt.links.new(_sm.outputs[0], _sx.inputs['Factor'])
+_b2 = _snt.nodes.new('ShaderNodeTexBrick'); _b2.offset = 0.0; _b2.squash = 1.0; _b2.inputs['Scale'].default_value = 0.16
+_b2.inputs['Mortar Size'].default_value = 0.09; _b2.inputs['Brick Width'].default_value = 0.5; _b2.inputs['Row Height'].default_value = 0.62; _b2.inputs['Bias'].default_value = 0.0
+_b2.inputs['Color1'].default_value = (0.18, 0.18, 0.2, 1); _b2.inputs['Color2'].default_value = (0.32, 0.3, 0.3, 1); _b2.inputs['Mortar'].default_value = (1, 1, 1, 1)
+_snt.links.new(cm.outputs[0], _b2.inputs['Vector'])
+_bk = _snt.nodes.new('ShaderNodeMix'); _bk.data_type = 'RGBA'; _bk.inputs[6].default_value = (1, 1, 1, 1); _snt.links.new(_b2.outputs['Color'], _bk.inputs[7])
+_bkf = _bk.inputs['Factor']; _bkf.default_value = 0.0; _bkf.keyframe_insert('default_value', frame=F(T_DAWN0)); _bkf.default_value = 1.0; _bkf.keyframe_insert('default_value', frame=F(4.6))
+_bm = _snt.nodes.new('ShaderNodeMix'); _bm.data_type = 'RGBA'; _bm.blend_type = 'MULTIPLY'; _bm.inputs['Factor'].default_value = 1.0
+_snt.links.new(wall_col.outputs[2], _bm.inputs[6]); _snt.links.new(_bk.outputs[2], _bm.inputs[7])
+_snt.links.new(_bm.outputs[2], _sx.inputs[6]); _sx.inputs[7].default_value = (0.42, 0.26, 0.11, 1); _snt.links.new(_sx.outputs[2], _sb.inputs['Base Color'])
+_sr = _snt.nodes.new('ShaderNodeMath'); _sr.operation = 'MAXIMUM'; _snt.links.new(wr.outputs[0], _sr.inputs[0]); _snt.links.new(_sm.outputs[0], _sr.inputs[1]); _snt.links.new(_sr.outputs[0], _sb.inputs['Roughness'])
+# (c) the street becomes rippled sand while it sinks (matches the sand planet that takes over at 186)
+_gt = gm.node_tree; _go = [n for n in _gt.nodes if n.type == 'OUTPUT_MATERIAL'][0]; _gsrc = _go.inputs['Surface'].links[0].from_socket
+_gtc = _gt.nodes.new('ShaderNodeTexCoord'); _gw = _gt.nodes.new('ShaderNodeTexWave'); _gw.inputs['Scale'].default_value = 0.06
+_gw.inputs['Distortion'].default_value = 6.0; _gw.inputs['Detail'].default_value = 3.0; _gt.links.new(_gtc.outputs['Object'], _gw.inputs['Vector'])
+_gr = _gt.nodes.new('ShaderNodeValToRGB'); _gt.links.new(_gw.outputs['Fac'], _gr.inputs[0])
+_gr.color_ramp.elements[0].color = (0.16, 0.085, 0.035, 1); _gr.color_ramp.elements[1].color = (0.55, 0.34, 0.15, 1)
+_gsb = _gt.nodes.new('ShaderNodeBsdfPrincipled'); _gsb.inputs['Roughness'].default_value = 0.9; _gsb.inputs['Specular IOR Level'].default_value = 0.1
+_gt.links.new(_gr.outputs[0], _gsb.inputs['Base Color'])
+_gbp = _gt.nodes.new('ShaderNodeBump'); _gbp.inputs['Strength'].default_value = 0.5; _gt.links.new(_gw.outputs['Fac'], _gbp.inputs['Height']); _gt.links.new(_gbp.outputs['Normal'], _gsb.inputs['Normal'])
+_gmx = _gt.nodes.new('ShaderNodeMixShader'); _gt.links.new(_gsrc, _gmx.inputs[1]); _gt.links.new(_gsb.outputs[0], _gmx.inputs[2]); _gt.links.new(_gmx.outputs[0], _go.inputs['Surface'])
+_gf = _gmx.inputs[0]; _gf.default_value = 0.0; _gf.keyframe_insert('default_value', frame=F(T_SINK0)); _gf.default_value = 1.0; _gf.keyframe_insert('default_value', frame=F(5.3))
+# (d) street clutter is buried: hide the small bright bits once the camera is high
+for o in sc.objects:
+    if o.name in ('litter', 'paint', 'grate', 'props', 'taxis', 'carglass', 'tyres', 'tail', 'head', 'lamps') or o.name.startswith('Circle') or o in _crowd_objs:
+        o.hide_render = False; o.keyframe_insert('hide_render', frame=F(4.55)); o.hide_render = True; o.keyframe_insert('hide_render', frame=F(4.6))
 for o in city + [P.obj]:
     o.location = o.location.copy(); o.keyframe_insert('location', frame=F(T_SINK0))
     o.location = o.location - Vector((0, 0, 420.0)); o.keyframe_insert('location', frame=F(T_SINK1))
