@@ -13,12 +13,14 @@ import human_kit
 
 NF = 186
 sc, cam, cam_d = A.setup('01'); sc.frame_end = NF
-F = lambda t: 1 + t * K.FPS
+S10 = bool(os.environ.get('S10'))   # scene 10 ending: same world, frames 1601-1701 = this timeline's 0-3.33 s
+FOFF = 1600 if S10 else 0
+F = lambda t: 1 + FOFF + t * K.FPS
 random.seed(11)
 P = A.Planet(float(os.environ.get('PR', '3000')))
 hz = P.hz
 HERE = os.path.dirname(os.path.abspath(__file__))
-os.environ.setdefault('OUT', os.path.join(HERE, 'frames', 'v8', ''))   # v8 = grounded props + shared banded sun; older frames stay untouched
+os.environ.setdefault('OUT', os.path.join(HERE, 'frames', 's10' if os.environ.get('S10') else 'v8', ''))   # v8 = grounded props + shared banded sun; s10 = ending
 
 # ---------------- timing of shot 2 ----------------
 T_OFF0, T_OFF1 = 3.7, 5.3      # wave of switch-off (far -> near)
@@ -267,7 +269,7 @@ def wave_off(nt, strength_sock_from):
     off = nt.nodes.new('ShaderNodeVectorMath'); off.operation = 'DISTANCE'; off.inputs[1].default_value = (0, 360, 0)
     nt.links.new(cmb.outputs[0], off.inputs[0])
     T = nt.nodes.new('ShaderNodeValue')
-    for fr, v in ((F(T_OFF0), -5.0), (F(T_OFF1), 420.0)):
+    for fr, v in (((F(0.0), 420.0), (F(1.7), -5.0)) if S10 else ((F(T_OFF0), -5.0), (F(T_OFF1), 420.0))):
         T.outputs[0].default_value = v; T.outputs[0].keyframe_insert('default_value', frame=fr)
     sub = nt.nodes.new('ShaderNodeMath'); sub.operation = 'SUBTRACT'
     nt.links.new(T.outputs[0], sub.inputs[0]); nt.links.new(off.outputs['Value'], sub.inputs[1])
@@ -492,5 +494,16 @@ for t, yy, pitch in ((0.0, CAMY - 1.0, PIT), (3.9, CAMY + 1.2, PIT + 0.3)):
 ey = -28.0; ez = math.sqrt(SR * SR - ey * ey) - SR + 17.0
 cam.location = (0, ey, ez); cam.rotation_euler = (math.radians(86.7), 0, 0)
 cam.keyframe_insert('location', frame=F(6.2)); cam.keyframe_insert('rotation_euler', frame=F(6.2))
+
+if S10:
+    # ending: from a top-down view of the dark city grid (cross-dissolve from the ad-filled page), screens switch ON
+    # in a wave while the camera swings down into the street; lands on the opening composition as the coin rises
+    def _orig(t):
+        u = t / 3.9; yy = (CAMY - 1.0) + 2.2 * u; return Vector((0, yy, hz(0, yy) + CH)), PIT + 0.3 * u
+    cam.animation_data_clear(); sc.frame_start, sc.frame_end = 1601, 1701
+    keys = [(1601, Vector((0, 60, 330)), 0.0), (1626, Vector((0, 20, 150)), 22.0), (1652, Vector((0, -26, 30)), 72.0)]
+    for t in (2.4, 3.33): l_, p_ = _orig(t); keys.append((int(round(F(t))), l_, p_))
+    for fr, l_, p_ in keys:
+        cam.location = l_; cam.rotation_euler = (math.radians(p_), 0, 0); cam.keyframe_insert('location', frame=fr); cam.keyframe_insert('rotation_euler', frame=fr)
 
 A.finish(sc, haze=float(os.environ.get('HAZE', '0.5')), haze_col=(0.13, 0.085, 0.08), mist_start=45, mist_depth=650, glow_thr=0.8, glow_mix=-0.55)
