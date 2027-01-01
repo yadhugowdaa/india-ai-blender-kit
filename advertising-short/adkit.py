@@ -48,6 +48,101 @@ class Planet:
     def on(self, x, y, lift=0.0):
         return Vector((x, y, self.hz(x, y))) + self.up(x, y) * lift
 
+
+# ---------------- molten flow (shared by the sun and the coin face) ----------------
+def molten_flow(nt, vec_socket, r, t_keys=((1, 0.0), (1800, 4.0)), cream=(1.0, 0.88, 0.66), rust=(0.60, 0.25, 0.09), stretch=2.2):
+    """Big smeared molten blotches like his sun: 2 octaves of distorted noise, stretched sideways, sharp two-tone ramp.
+    Returns a colour output socket."""
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0 / r, stretch / r, 1.0 / r)
+    nt.links.new(vec_socket, mp.inputs['Vector'])
+    warp = nt.nodes.new('ShaderNodeTexNoise'); warp.noise_dimensions = '4D'; warp.inputs['Scale'].default_value = 1.1
+    warp.inputs['Detail'].default_value = 2; nt.links.new(mp.outputs[0], warp.inputs['Vector'])
+    keyv(warp.inputs['W'], list(t_keys))
+    wsub = nt.nodes.new('ShaderNodeVectorMath'); wsub.operation = 'SUBTRACT'; wsub.inputs[1].default_value = (0.5, 0.5, 0.5)
+    nt.links.new(warp.outputs['Color'], wsub.inputs[0])
+    wsc = nt.nodes.new('ShaderNodeVectorMath'); wsc.operation = 'SCALE'; wsc.inputs['Scale'].default_value = 1.6
+    nt.links.new(wsub.outputs[0], wsc.inputs[0])
+    wad = nt.nodes.new('ShaderNodeVectorMath'); wad.operation = 'ADD'
+    nt.links.new(mp.outputs[0], wad.inputs[0]); nt.links.new(wsc.outputs[0], wad.inputs[1])
+    n1 = nt.nodes.new('ShaderNodeTexNoise'); n1.noise_dimensions = '4D'; n1.inputs['Scale'].default_value = 2.6
+    n1.inputs['Detail'].default_value = 4; n1.inputs['Roughness'].default_value = 0.55; n1.inputs['Distortion'].default_value = 0.4
+    nt.links.new(wad.outputs[0], n1.inputs['Vector']); keyv(n1.inputs['W'], [(f, v * 0.6) for f, v in t_keys])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(n1.outputs['Fac'], cr.inputs[0])
+    cr.color_ramp.elements[0].position = 0.47; cr.color_ramp.elements[0].color = (*rust, 1)
+    e = cr.color_ramp.elements.new(0.53); e.color = (*[c * 0.92 + 0.08 for c in cream], 1)
+    cr.color_ramp.elements[-1].position = 0.75; cr.color_ramp.elements[-1].color = (*cream, 1)
+    return cr.outputs[0]
+
+def keyv(sock, vals): return K.keyv(sock, vals)
+
+def molten_sun(loc, r, strength=1.05):
+    """Giant sun sphere with big molten flow + darker limb + halo (shared sun for every scene)."""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=128, ring_count=64)
+    s = bpy.context.active_object; bpy.ops.object.shade_smooth()
+    m, nt, out = K.node_mat('sun_molten')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    col = molten_flow(nt, tc.outputs['Object'], r * 0.55)
+    lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.3
+    limb = nt.nodes.new('ShaderNodeMixRGB'); nt.links.new(lw.outputs['Facing'], limb.inputs[0])
+    nt.links.new(col, limb.inputs[1]); limb.inputs[2].default_value = (0.9, 0.45, 0.18, 1)
+    e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(limb.outputs[0], e.inputs['Color']); e.inputs['Strength'].default_value = strength
+    nt.links.new(e.outputs[0], out.inputs[0]); s.data.materials.append(m); s.visible_shadow = False; s.pass_index = 1
+    cam = bpy.context.scene.camera
+    hp, hmu = K.halo(Vector(loc), r * 1.1, cam.location if cam else Vector((0, -50, 5)), (1.0, 0.6, 0.3), 2.0)
+    hp.pass_index = 1
+    return s, e
+
+
+# ---------------- layered cloud decks (depth in the sky) ----------------
+def cloud_deck(z, size, sun_loc, dark=(0.03, 0.035, 0.07), lit=(1.0, 0.55, 0.28), density=0.55, scale=6.0, stretch=3.0,
+               lit_pow=6.0, strength=1.0, drift=(0.0, 0.0), nf=1800, center=(0, 0)):
+    """Big camera-only emissive plane at height z with stretched noise clouds. Lit warm toward the sun, navy elsewhere.
+    Stack 2-3 at different heights/scales for depth."""
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(center[0], center[1], z)); p = bpy.context.active_object
+    p.scale = (size, size, 1)
+    m, nt, out = K.node_mat('clouds%d' % int(z))
+    m.blend_method = 'BLEND' if hasattr(m, 'blend_method') else None
+    geo = nt.nodes.new('ShaderNodeNewGeometry')
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (scale / size, scale * stretch / size, 1)
+    nt.links.new(geo.outputs['Position'], mp.inputs['Vector'])
+    K.keyv(mp.inputs['Location'], [(1, (0, 0, 0)), (nf, (drift[0], drift[1], 0))])
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1.0; n.inputs['Detail'].default_value = 7
+    n.inputs['Roughness'].default_value = 0.6; n.inputs['Distortion'].default_value = 0.5
+    nt.links.new(mp.outputs[0], n.inputs['Vector'])
+    al = nt.nodes.new('ShaderNodeMapRange'); al.inputs['From Min'].default_value = 1.0 - density; al.inputs['From Max'].default_value = 1.0 - density + 0.22
+    nt.links.new(n.outputs['Fac'], al.inputs['Value'])
+    # edge fade so the plane's border never shows
+    tc = nt.nodes.new('ShaderNodeTexCoord'); gr = nt.nodes.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
+    gm = nt.nodes.new('ShaderNodeMapping'); gm.inputs['Scale'].default_value = (2.0, 2.0, 2.0)
+    nt.links.new(tc.outputs['Object'], gm.inputs['Vector']); nt.links.new(gm.outputs[0], gr.inputs['Vector'])
+    fm = nt.nodes.new('ShaderNodeMath'); fm.operation = 'MULTIPLY'
+    nt.links.new(al.outputs[0], fm.inputs[0]); nt.links.new(gr.outputs['Fac'], fm.inputs[1])
+    # warm toward the sun: dot(view dir, sun dir)
+    vd = nt.nodes.new('ShaderNodeVectorMath'); vd.operation = 'SUBTRACT'; vd.inputs[1].default_value = tuple(sun_loc)
+    nt.links.new(geo.outputs['Position'], vd.inputs[0])
+    ln = nt.nodes.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; nt.links.new(vd.outputs[0], ln.inputs[0])
+    dv = nt.nodes.new('ShaderNodeMath'); dv.operation = 'DIVIDE'; dv.inputs[1].default_value = size * 0.35
+    nt.links.new(ln.outputs['Value'], dv.inputs[0])
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; inv.use_clamp = True
+    nt.links.new(dv.outputs[0], inv.inputs[1])
+    pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = lit_pow / 3.0
+    nt.links.new(inv.outputs[0], pw.inputs[0])
+    # cloud body shading: thicker = darker underside, thin edges catch light
+    sh = nt.nodes.new('ShaderNodeMapRange'); sh.inputs['From Min'].default_value = 0.5; sh.inputs['From Max'].default_value = 0.9
+    sh.inputs['To Min'].default_value = 1.0; sh.inputs['To Max'].default_value = 0.45; nt.links.new(n.outputs['Fac'], sh.inputs['Value'])
+    cm = nt.nodes.new('ShaderNodeMix'); cm.data_type = 'RGBA'; nt.links.new(pw.outputs[0], cm.inputs['Factor'])
+    cm.inputs[6].default_value = (*dark, 1); cm.inputs[7].default_value = (*lit, 1)
+    cs = nt.nodes.new('ShaderNodeMix'); cs.data_type = 'RGBA'; cs.blend_type = 'MULTIPLY'; cs.inputs['Factor'].default_value = 1.0
+    nt.links.new(cm.outputs[2], cs.inputs[6]); nt.links.new(sh.outputs[0], cs.inputs[7])
+    e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(cs.outputs[2], e.inputs['Color']); e.inputs['Strength'].default_value = strength
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(fm.outputs[0], mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(e.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs[0])
+    p.data.materials.append(m)
+    p.visible_shadow = False; p.visible_diffuse = False; p.visible_glossy = False; p.visible_transmission = False
+    p.pass_index = 1
+    return p, cm
+
 # ---------------- coin-sun (the motif) ----------------
 def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25, -0.36)), ancient=None, worn=0.0):
     """Gold coin that IS the sun. Faces -Y (the camera side). Creamy banded flow on the face
@@ -77,10 +172,9 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     nt.links.new(wsoft.outputs[0], nz2.inputs[1]); nt.links.new(nz.outputs['Fac'], nz2.inputs[2])
     mx = nt.nodes.new('ShaderNodeMixRGB'); mx.inputs[0].default_value = 0.04
     nt.links.new(nz2.outputs[0], mx.inputs[1]); nt.links.new(fine.outputs['Fac'], mx.inputs[2])
-    cr = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(mx.outputs[0], cr.inputs[0])
-    cr.color_ramp.elements[0].position = 0.40; cr.color_ramp.elements[0].color = (0.85, 0.36, 0.08, 1)
-    e = cr.color_ramp.elements.new(0.50); e.color = (1.0, 0.70, 0.30, 1)
-    cr.color_ramp.elements[-1].position = 0.9; cr.color_ramp.elements[-1].color = (1.0, 0.86, 0.50, 1)
+    mcol = molten_flow(nt, tc.outputs['Object'], r * 0.5, cream=(1.0, 0.84, 0.48), rust=(0.80, 0.38, 0.09), stretch=1.6)
+    class _C: pass
+    cr = _C(); cr.outputs = [mcol]
     # rim rings by radius
     sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
     cmb = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(sep.outputs['X'], cmb.inputs[0]); nt.links.new(sep.outputs['Y'], cmb.inputs[1])
@@ -124,7 +218,7 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     coin.data.materials.append(m); coin.visible_shadow = False; coin.pass_index = 1  # 1 = no haze
     # stamped text
     tm, tnt, tout = K.node_mat('cointxt')
-    te = tnt.nodes.new('ShaderNodeEmission'); te.inputs['Color'].default_value = (0.55, 0.16, 0.02, 1); te.inputs['Strength'].default_value = strength * 0.45
+    te = tnt.nodes.new('ShaderNodeEmission'); te.inputs['Color'].default_value = (0.32, 0.08, 0.01, 1); te.inputs['Strength'].default_value = strength * 0.4
     tlw = tnt.nodes.new('ShaderNodeLayerWeight'); tlw.inputs['Blend'].default_value = 0.45
     te2 = tnt.nodes.new('ShaderNodeEmission'); te2.inputs['Color'].default_value = (1.0, 0.92, 0.65, 1); te2.inputs['Strength'].default_value = strength * 1.6
     tmx = tnt.nodes.new('ShaderNodeMixShader'); tnt.links.new(tlw.outputs['Facing'], tmx.inputs[0])

@@ -71,7 +71,7 @@ def frame_at(x, y):
 # ---------------- Times-Square canyon ----------------
 CAMY = -12.0
 SW = float(os.environ.get('SW', '13.0'))   # half street width to the facade
-walls, props, frames_, lamps, taxis, crowd = MB(), MB(), MB(), MB(), MB(), MB()
+walls, props, frames_, lamps, taxis, crowd, props2 = MB(), MB(), MB(), MB(), MB(), MB(), MB()
 scr_w, scr_t = MB(), MB()   # wide + tall ad screens
 def tile(k, nx, ny):
     ti, tj = k % nx, (k // nx) % ny
@@ -100,13 +100,24 @@ for side in (-1, 1):
         inward = Vector((-side, 0, 0))
         fax = Vector((0, 1, 0)) if side < 0 else Vector((0, -1, 0))   # screen width axis so the front faces inward
         z = random.uniform(3.5, 6.0)
-        while z < min(h - 4, 48 + random.uniform(0, 30)):
+        while z < min(h - 4, 62 + random.uniform(0, 20)):
             sh = random.uniform(5, 14); sw_ = min(wy - 2, random.uniform(8, 22))
             tall = random.random() < 0.35
             if tall: sw_, sh = min(wy - 2, random.uniform(5, 9)), random.uniform(10, 18)
             c = frame_at(fx, cy + random.uniform(-1, 1))[0] + up * z + inward * 0.45
             screen(c, fax, up, sw_, sh, tall)
-            z += sh + random.uniform(0.6, 2.5)
+            z += sh + random.uniform(0.3, 1.2)
+        # floor ledges every ~9 m, rooftop gear
+        for lz in range(9, int(h), 9):
+            props2.box(frame_at(fx - side * 0.5, cy)[0] + up * lz, ay, ax, up, wy / 2 - 0.2, 0.7, 0.35)
+        rt = frame_at(fx + side * 8, cy)[0] + up * h
+        props2.cyl(rt, up, 1.6, 4.5, 12); props2.box(rt + ay * 5, ay, ax, up, 0.15, 0.15, random.uniform(8, 20))
+        props2.box(rt - ay * 4 + ax * 3, ay, ax, up, 2.5, 2.0, 3.0)
+        # ticker band: long thin screen along the facade
+        if random.random() < 0.6:
+            tz = random.uniform(14, 30)
+            c = frame_at(fx, cy)[0] + up * tz + inward * 0.55
+            screen(c, fax, up, wy - 0.8, 1.6, False)
         # blade screen near the corner, angled toward the camera (Times Square corner boards)
         if random.random() < 0.55:
             ang = -math.radians(55) * side
@@ -143,6 +154,20 @@ for i in range(int(os.environ.get('NCROWD', '420'))):
     if random.random() < 0.12: cx_ = random.uniform(-SW + 1, SW - 1); cy_ = random.uniform(CAMY + 10, 60)   # crossing
     b0, ax, ay, up = frame_at(cx_, cy_)
     CROWD_PTS.append((b0, random.uniform(0, 6.283), random.randrange(6)))
+for yy in range(int(CAMY) + 20, 160, 38):
+    for side in (-1, 1):
+        b0, ax, ay, up = frame_at(side * (SW - 1.0), yy)
+        props2.box(b0, ax, ay, up, 0.09, 0.09, 5.5)
+        props2.box(b0 + up * 5.3 - Vector((side * 2.5, 0, 0)), ax, ay, up, 2.5, 0.07, 0.07)
+        props2.box(b0 + up * 4.6 - Vector((side * 4.2, 0, 0)), ax, ay, up, 0.18, 0.18, 0.7)
+        lamps.box(b0 + up * 4.85 - Vector((side * 4.2, 0.2, 0)), ax, ay, up, 0.08, 0.02, 0.08)
+for side in (-1, 1):
+    y_ = CAMY + 6
+    while y_ < 140:
+        ln = random.uniform(4, 9)
+        b0, ax, ay, up = frame_at(side * (SW + 1.6), y_ + ln / 2)
+        props2.box(b0 + up * 3.4, ax, ay, up, 1.2, ln / 2, 0.12)
+        y_ += ln + random.uniform(1, 6)
 for yy in range(int(CAMY) + 10, 300, 22):
     for side in (-1, 1):
         b0, ax, ay, up = frame_at(side * (SW - 0.6), yy)
@@ -183,13 +208,13 @@ def rim_emission(nt, bsdf_out, col=WARM, k=0.35):
 
 # tower walls: dark glass/stone with window rows
 m, nt, out = K.node_mat('walls')
-b = nt.nodes.new('ShaderNodeBsdfPrincipled'); b.inputs['Roughness'].default_value = 0.45
+b = nt.nodes.new('ShaderNodeBsdfPrincipled'); b.inputs['Roughness'].default_value = 0.18; b.inputs['Specular IOR Level'].default_value = 0.8
 geo = nt.nodes.new('ShaderNodeNewGeometry')
 sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['Position'], sep.inputs[0])
 uu = nt.nodes.new('ShaderNodeMath'); uu.operation = 'ADD'; nt.links.new(sep.outputs['X'], uu.inputs[0]); nt.links.new(sep.outputs['Y'], uu.inputs[1])
 cm = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(uu.outputs[0], cm.inputs[0]); nt.links.new(sep.outputs['Z'], cm.inputs[1])
 br = nt.nodes.new('ShaderNodeTexBrick'); br.offset = 0.0; br.squash = 1.0
-br.inputs['Scale'].default_value = 0.5; br.inputs['Mortar Size'].default_value = 0.25; br.inputs['Brick Width'].default_value = 1.0
+br.inputs['Scale'].default_value = 0.7; br.inputs['Mortar Size'].default_value = 0.12; br.inputs['Brick Width'].default_value = 0.55
 br.inputs['Row Height'].default_value = 1.0; br.inputs['Bias'].default_value = 0.0
 br.inputs['Color1'].default_value = (0, 0, 0, 1); br.inputs['Color2'].default_value = (1, 1, 1, 1); br.inputs['Mortar'].default_value = (0, 0, 0, 1)
 nt.links.new(cm.outputs[0], br.inputs['Vector'])
@@ -199,7 +224,7 @@ win = nt.nodes.new('ShaderNodeMath'); win.operation = 'SUBTRACT'; win.inputs[0].
 nt.links.new(br.outputs['Fac'], win.inputs[1])
 wall_col = nt.nodes.new('ShaderNodeMix'); wall_col.data_type = 'RGBA'
 nt.links.new(win.outputs[0], wall_col.inputs['Factor'])
-wall_col.inputs[6].default_value = (0.035, 0.035, 0.045, 1); wall_col.inputs[7].default_value = (0.015, 0.02, 0.03, 1)
+wall_col.inputs[6].default_value = (0.03, 0.032, 0.04, 1); wall_col.inputs[7].default_value = (0.006, 0.009, 0.016, 1)
 nt.links.new(wall_col.outputs[2], b.inputs['Base Color'])
 wl = nt.nodes.new('ShaderNodeMath'); wl.operation = 'MULTIPLY'; nt.links.new(win.outputs[0], wl.inputs[0]); nt.links.new(lit.outputs[0], wl.inputs[1])
 wst = nt.nodes.new('ShaderNodeMath'); wst.operation = 'MULTIPLY'; wst.inputs[1].default_value = float(os.environ.get('WIN', '0.7'))
@@ -215,6 +240,7 @@ def plain(name, col, rough=0.6, rim=0.35):
     nt.links.new(rim_emission(nt, b.outputs[0], k=rim), out.inputs[0])
     return m
 props.obj('props', plain('props', (0.25, 0.23, 0.2), 0.6, 0.05))
+props2.obj('props2', plain('ledges', (0.05, 0.05, 0.06), 0.5, 0.35))
 frames_.obj('frames', plain('steel', (0.03, 0.03, 0.035), 0.4, 0.4))
 taxis.obj('taxis', plain('taxi', (0.55, 0.36, 0.06), 0.25, 0.3))
 _sil = A.silhouette_mat()
@@ -255,7 +281,7 @@ lv = nt.nodes.new('ShaderNodeValue'); lv.outputs[0].default_value = 4.0
 le = nt.nodes.new('ShaderNodeEmission'); le.inputs['Color'].default_value = (1.0, 0.74, 0.45, 1)
 nt.links.new(wave_off(nt, lv.outputs[0]), le.inputs['Strength']); nt.links.new(le.outputs[0], out.inputs[0])
 lamps.obj('lamps', m)
-city = [o for o in sc.objects if o.name in ('walls', 'props', 'frames', 'taxis', 'screens_w', 'screens_t', 'lamps')] + _crowd_objs
+city = [o for o in sc.objects if o.name in ('walls', 'props', 'props2', 'frames', 'taxis', 'screens_w', 'screens_t', 'lamps')] + _crowd_objs
 
 # the one person in the street, back to camera, looking up at the coin
 sil = A.silhouette_mat()
