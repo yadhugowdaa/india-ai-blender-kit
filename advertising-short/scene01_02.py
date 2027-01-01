@@ -32,9 +32,37 @@ P.obj.data.materials.append(gm)
 _nt = gm.node_tree; _b = [n for n in _nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
 _tc = _nt.nodes.new('ShaderNodeTexCoord'); _pn = _nt.nodes.new('ShaderNodeTexNoise'); _pn.inputs['Scale'].default_value = 0.22
 _pn.inputs['Detail'].default_value = 6; _pn.inputs['Roughness'].default_value = 0.62; _nt.links.new(_tc.outputs['Object'], _pn.inputs['Vector'])
-_pr = _nt.nodes.new('ShaderNodeMapRange'); _pr.inputs['From Min'].default_value = 0.50; _pr.inputs['From Max'].default_value = 0.56
+_pr = _nt.nodes.new('ShaderNodeMapRange'); _pr.inputs['From Min'].default_value = 0.46; _pr.inputs['From Max'].default_value = 0.51
 _pr.inputs['To Min'].default_value = float(os.environ.get('DRY', '0.4')); _pr.inputs['To Max'].default_value = 0.04
-_nt.links.new(_pn.outputs['Fac'], _pr.inputs['Value']); _nt.links.new(_pr.outputs[0], _b.inputs['Roughness'])
+_nt.links.new(_pn.outputs['Fac'], _pr.inputs['Value'])
+_dz = _nt.nodes.new('ShaderNodeVectorMath'); _dz.operation = 'DISTANCE'; _dz.inputs[1].default_value = (0.6, -5.0, 0)
+_sx = _nt.nodes.new('ShaderNodeSeparateXYZ'); _nt.links.new(_tc.outputs['Object'], _sx.inputs[0])
+_cz = _nt.nodes.new('ShaderNodeCombineXYZ'); _nt.links.new(_sx.outputs['X'], _cz.inputs[0]); _nt.links.new(_sx.outputs['Y'], _cz.inputs[1])
+_nt.links.new(_cz.outputs[0], _dz.inputs[0])
+_dm = _nt.nodes.new('ShaderNodeMapRange'); _dm.inputs['From Min'].default_value = 1.2; _dm.inputs['From Max'].default_value = 3.0
+_dm.inputs['To Min'].default_value = float(os.environ.get('DRY', '0.4')); _dm.inputs['To Max'].default_value = 0.0; _nt.links.new(_dz.outputs['Value'], _dm.inputs['Value'])
+_mx = _nt.nodes.new('ShaderNodeMath'); _mx.operation = 'MAXIMUM'; _nt.links.new(_pr.outputs[0], _mx.inputs[0]); _nt.links.new(_dm.outputs[0], _mx.inputs[1])
+_nt.links.new(_mx.outputs[0], _b.inputs['Roughness'])
+# grain + cracks (voronoi cell edges) as bump, cracks also darken the base colour
+_gn = _nt.nodes.new('ShaderNodeTexNoise'); _gn.inputs['Scale'].default_value = 240.0; _gn.inputs['Detail'].default_value = 3; _nt.links.new(_tc.outputs['Object'], _gn.inputs['Vector'])
+_vo = _nt.nodes.new('ShaderNodeTexVoronoi'); _vo.feature = 'DISTANCE_TO_EDGE'; _vo.inputs['Scale'].default_value = 0.9
+_wp = _nt.nodes.new('ShaderNodeTexNoise'); _wp.inputs['Scale'].default_value = 0.8; _nt.links.new(_tc.outputs['Object'], _wp.inputs['Vector'])
+_wv = _nt.nodes.new('ShaderNodeMix'); _wv.data_type = 'VECTOR'; _wv.inputs['Factor'].default_value = 0.35
+_nt.links.new(_tc.outputs['Object'], _wv.inputs[4]); _nt.links.new(_wp.outputs['Color'], _wv.inputs[5]); _nt.links.new(_wv.outputs[1], _vo.inputs['Vector'])
+_ck = _nt.nodes.new('ShaderNodeMapRange'); _ck.inputs['From Min'].default_value = 0.0; _ck.inputs['From Max'].default_value = 0.008
+_ck.inputs['To Min'].default_value = 0.0; _ck.inputs['To Max'].default_value = 1.0; _nt.links.new(_vo.outputs['Distance'], _ck.inputs['Value'])
+_ckm = _nt.nodes.new('ShaderNodeMath'); _ckm.operation = 'MULTIPLY_ADD'; _nt.links.new(_gn.outputs['Fac'], _ckm.inputs[0]); _ckm.inputs[1].default_value = 0.25; _nt.links.new(_ck.outputs[0], _ckm.inputs[2])
+_bp = _nt.nodes.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.07; _bp.inputs['Distance'].default_value = 0.02
+_nt.links.new(_gn.outputs['Fac'], _bp.inputs['Height']); _nt.links.new(_bp.outputs['Normal'], _b.inputs['Normal'])
+_bl = _b.inputs['Base Color'].links
+if _bl:
+    _src = _bl[0].from_socket; _dk = _nt.nodes.new('ShaderNodeMix'); _dk.data_type = 'RGBA'; _dk.blend_type = 'MULTIPLY'
+    _inv0 = _nt.nodes.new('ShaderNodeMath'); _inv0.operation = 'SUBTRACT'; _inv0.inputs[0].default_value = 1.0; _nt.links.new(_ck.outputs[0], _inv0.inputs[1])
+    _cmk = _nt.nodes.new('ShaderNodeTexNoise'); _cmk.inputs['Scale'].default_value = 0.5; _nt.links.new(_tc.outputs['Object'], _cmk.inputs['Vector'])
+    _cmr = _nt.nodes.new('ShaderNodeMapRange'); _cmr.inputs['From Min'].default_value = 0.52; _cmr.inputs['From Max'].default_value = 0.6; _nt.links.new(_cmk.outputs['Fac'], _cmr.inputs['Value'])
+    _inv = _nt.nodes.new('ShaderNodeMath'); _inv.operation = 'MULTIPLY'; _nt.links.new(_inv0.outputs[0], _inv.inputs[0]); _nt.links.new(_cmr.outputs[0], _inv.inputs[1])
+    _nt.links.new(_inv.outputs[0], _dk.inputs['Factor']); _nt.links.new(_src, _dk.inputs[6]); _dk.inputs[7].default_value = (0.3, 0.3, 0.3, 1)
+    _nt.links.new(_dk.outputs[2], _b.inputs['Base Color'])
 SR = 120.0
 bpy.ops.mesh.primitive_uv_sphere_add(radius=SR, location=(0, 0, -SR - 160), segments=256, ring_count=128)
 sand = bpy.context.active_object; bpy.ops.object.shade_smooth()
@@ -152,22 +180,51 @@ for side in (-1, 1):
 for yy in range(int(CAMY) + 24, 320, 9):
     b0 = frame_at(0, yy)[0]
     props.box(b0 + Vector((0, 0, 0.01)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.08, 1.5, 0.005)
+paint = MB()
 for yy_ in (CAMY + 15.0, CAMY + 52.0):
     for xx_ in [(-SW + 1.6) + j * 1.15 for j in range(int((2 * SW - 3.2) / 1.15) + 1)]:
-        b0 = frame_at(xx_, yy_)[0]
-        props.box(b0 + Vector((0, 0, 0.01)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.32, 1.7, 0.006)
+        b0 = frame_at(xx_, yy_)[0] + Vector((0, 0, 0.004))
+        paint.quad(b0 + Vector((-0.32, -1.7, 0)), b0 + Vector((0.32, -1.7, 0)), b0 + Vector((0.32, 1.7, 0)), b0 + Vector((-0.32, 1.7, 0)))
 for xx_, yy_ in ((-3.5, CAMY + 9), (4.2, CAMY + 24), (-1.2, CAMY + 36)):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.42, depth=0.03, location=frame_at(xx_, yy_)[0] + Vector((0, 0, 0.005)))
+    bpy.ops.mesh.primitive_circle_add(vertices=40, radius=0.42, fill_type='NGON', location=frame_at(xx_, yy_)[0] + Vector((0, 0, 0.003)))
     mh = bpy.context.active_object
     mhm = bpy.data.materials.new('manhole'); mhm.use_nodes = True
     _bb = mhm.node_tree.nodes['Principled BSDF']; _bb.inputs['Base Color'].default_value = (0.02, 0.018, 0.016, 1); _bb.inputs['Metallic'].default_value = 0.9; _bb.inputs['Roughness'].default_value = 0.35
     mh.data.materials.append(mhm)
+glass, tail, head, tyres = MB(), MB(), MB(), MB()
+def car_body(b0, ax, ay, up):
+    # sedan cab: sill, body with sloped hood/boot, glass cabin, 4 wheels, tail + head lights, roof sign
+    P_ = lambda x, y, z: b0 + ax * x + ay * y + up * z
+    W, L = 0.92, 2.35
+    prof = [(-L, 0.38), (-L, 0.78), (-2.05, 0.86), (-1.25, 0.88), (1.05, 0.88), (1.9, 0.82), (L, 0.72), (L, 0.38)]
+    for (y1, z1), (y2, z2) in zip(prof, prof[1:]):
+        taxis.quad(P_(-W, y1, z1), P_(W, y1, z1), P_(W, y2, z2), P_(-W, y2, z2))
+    for sgn in (-1, 1):
+        pts = [P_(sgn * W, y, z) for y, z in prof] + [P_(sgn * W, L, 0.25), P_(sgn * W, -L, 0.25)]
+        for i_ in range(len(prof) - 1):
+            a_, b_ = prof[i_], prof[i_ + 1]
+            taxis.quad(P_(sgn * W, a_[0], 0.25), P_(sgn * W, b_[0], 0.25), P_(sgn * W, b_[0], b_[1]), P_(sgn * W, a_[0], a_[1]))
+    taxis.quad(P_(-W, -L, 0.25), P_(W, -L, 0.25), P_(W, -L, 0.38), P_(-W, -L, 0.38)); taxis.quad(P_(-W, L, 0.25), P_(W, L, 0.25), P_(W, L, 0.38), P_(-W, L, 0.38))
+    # cabin: glass sides and screens, dark roof
+    cw, cb, cf, rb, rf, zt = 0.80, -1.25, 1.05, -0.85, 0.55, 1.42
+    for sgn in (-1, 1):
+        glass.quad(P_(sgn * W * 0.97, cb, 0.88), P_(sgn * W * 0.97, cf, 0.88), P_(sgn * cw, rf, zt), P_(sgn * cw, rb, zt))
+    glass.quad(P_(-W * 0.97, cf, 0.88), P_(W * 0.97, cf, 0.88), P_(cw, rf, zt), P_(-cw, rf, zt))
+    glass.quad(P_(-W * 0.97, cb, 0.88), P_(W * 0.97, cb, 0.88), P_(cw, rb, zt), P_(-cw, rb, zt))
+    taxis.quad(P_(-cw, rb, zt), P_(cw, rb, zt), P_(cw, rf, zt), P_(-cw, rf, zt))
+    taxis.box(P_(0, -0.15, zt), ax, ay, up, 0.3, 0.1, 0.16)   # roof sign
+    for sy_ in (-1.5, 1.45):
+        for sx_ in (-1, 1):
+            tyres.cyl(P_(sx_ * (W + 0.02), sy_, 0.34) - ax * sx_ * 0.11, ax * sx_, 0.34, 0.22, 14)
+    for sx_ in (-1, 1):
+        tail.box(P_(sx_ * 0.68, -L - 0.01, 0.58), ax, ay, up, 0.2, 0.02, 0.09)
+        head.box(P_(sx_ * 0.66, L + 0.01, 0.55), ax, ay, up, 0.18, 0.02, 0.08)
 for i in range(int(os.environ.get('NTAXI', '26'))):
-    tx = random.choice((-5.2, -1.9, 1.9, 5.2)) + random.uniform(-0.3, 0.3); ty = random.uniform(CAMY + 14, 240)
+    tx = (-5.2, 5.2, -1.9, 1.9)[i % 4] + random.uniform(-0.3, 0.3)
+    ty = (CAMY + 19, CAMY + 26, CAMY + 34, CAMY + 45, 40, 52, 66, 80)[i] if i < 8 else random.uniform(60, 240)
     b0, ax, ay, up = frame_at(tx, ty)
-    taxis.box(b0 + up * 0.25, ax, ay, up, 0.95, 2.3, 0.75)
-    taxis.box(b0 + up * 1.0 + ay * 0.2, ax, ay, up, 0.8, 1.2, 0.55)
-    lamps.box(b0 + up * 0.55 - ay * 2.32, ax, ay, up, 0.75, 0.03, 0.12)   # lights
+    if random.random() < 0.5: ay = -ay; ax = -ax   # half drive away, half toward
+    car_body(b0, ax, ay, up)
 CROWD_PTS = []
 for i in range(int(os.environ.get('NCROWD', '420'))):
     side = random.choice((-1, 1)); cx_ = side * random.uniform(SW - 1.2, SW + 1.6); cy_ = random.uniform(CAMY + 8, 260)
@@ -234,7 +291,7 @@ def rim_emission(nt, bsdf_out, col=WARM, k=0.35):
 
 # tower walls: dark glass/stone with window rows
 m, nt, out = K.node_mat('walls')
-b = nt.nodes.new('ShaderNodeBsdfPrincipled'); b.inputs['Roughness'].default_value = 0.22; b.inputs['Specular IOR Level'].default_value = 0.6; b.inputs['Metallic'].default_value = 0.5
+b = nt.nodes.new('ShaderNodeBsdfPrincipled'); b.inputs['Specular IOR Level'].default_value = 0.5; b.inputs['Metallic'].default_value = 0.0
 geo = nt.nodes.new('ShaderNodeNewGeometry')
 sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['Position'], sep.inputs[0])
 uu = nt.nodes.new('ShaderNodeMath'); uu.operation = 'ADD'; nt.links.new(sep.outputs['X'], uu.inputs[0]); nt.links.new(sep.outputs['Y'], uu.inputs[1])
@@ -252,7 +309,13 @@ wall_col = nt.nodes.new('ShaderNodeMix'); wall_col.data_type = 'RGBA'
 nt.links.new(win.outputs[0], wall_col.inputs['Factor'])
 wall_col.inputs[6].default_value = (0.010, 0.010, 0.013, 1); wall_col.inputs[7].default_value = (0.004, 0.006, 0.011, 1)
 nt.links.new(wall_col.outputs[2], b.inputs['Base Color'])
-wl = nt.nodes.new('ShaderNodeMath'); wl.operation = 'MULTIPLY'; nt.links.new(win.outputs[0], wl.inputs[0]); nt.links.new(lit.outputs[0], wl.inputs[1])
+# stone frame rough, window glass glossy (dark glass reflects the ads, stone doesn't)
+wr = nt.nodes.new('ShaderNodeMapRange'); wr.inputs['To Min'].default_value = float(os.environ.get('STONER', '0.75')); wr.inputs['To Max'].default_value = 0.06
+nt.links.new(win.outputs[0], wr.inputs['Value']); nt.links.new(wr.outputs[0], b.inputs['Roughness'])
+lv = nt.nodes.new('ShaderNodeMapRange'); lv.inputs['From Min'].default_value = 0.80; lv.inputs['From Max'].default_value = 1.0; lv.inputs['To Min'].default_value = 0.25; lv.inputs['To Max'].default_value = 1.6
+sepc = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(br.outputs['Color'], sepc.inputs[0]); nt.links.new(sepc.outputs[0], lv.inputs['Value'])
+lvm = nt.nodes.new('ShaderNodeMath'); lvm.operation = 'MULTIPLY'; nt.links.new(lit.outputs[0], lvm.inputs[0]); nt.links.new(lv.outputs[0], lvm.inputs[1])
+wl = nt.nodes.new('ShaderNodeMath'); wl.operation = 'MULTIPLY'; nt.links.new(win.outputs[0], wl.inputs[0]); nt.links.new(lvm.outputs[0], wl.inputs[1])
 wz = nt.nodes.new('ShaderNodeMath'); wz.operation = 'MULTIPLY'; wz.inputs[1].default_value = 0.7; nt.links.new(sep.outputs['Z'], wz.inputs[0])
 wf = nt.nodes.new('ShaderNodeMath'); wf.operation = 'FRACT'; nt.links.new(wz.outputs[0], wf.inputs[0])
 wg = nt.nodes.new('ShaderNodeMath'); wg.operation = 'POWER'; wg.inputs[1].default_value = 2.0; nt.links.new(wf.outputs[0], wg.inputs[0])
@@ -263,7 +326,7 @@ wst = nt.nodes.new('ShaderNodeMath'); wst.operation = 'MULTIPLY'; wst.inputs[1].
 nt.links.new(wl2.outputs[0], wst.inputs[0])
 we = nt.nodes.new('ShaderNodeEmission'); we.inputs['Color'].default_value = (1.0, 0.70, 0.40, 1); nt.links.new(wave_off(nt, wst.outputs[0]), we.inputs['Strength'])
 ad = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(b.outputs[0], ad.inputs[0]); nt.links.new(we.outputs[0], ad.inputs[1])
-nt.links.new(rim_emission(nt, ad.outputs[0], k=0.08), out.inputs[0])
+nt.links.new(rim_emission(nt, ad.outputs[0], k=float(os.environ.get('WALLRIM', '0.0'))), out.inputs[0])
 walls.obj('walls', m); m_walls = m
 
 def plain(name, col, rough=0.6, rim=0.35):
@@ -275,11 +338,47 @@ props.obj('props', plain('props', (0.25, 0.23, 0.2), 0.6, 0.05))
 props2.obj('props2', plain('ledges', (0.02, 0.02, 0.025), 0.5, 0.2))
 frames_.obj('frames', plain('steel', (0.03, 0.03, 0.035), 0.4, 0.4))
 taxis.obj('taxis', plain('taxi', (0.50, 0.30, 0.03), 0.2, 0.15))
+def emit_mat(name, col, st):
+    m_, nt_, o_ = K.node_mat(name); e_ = nt_.nodes.new('ShaderNodeEmission'); e_.inputs['Color'].default_value = (*col, 1); e_.inputs['Strength'].default_value = st
+    nt_.links.new(e_.outputs[0], o_.inputs[0]); return m_
+glass.obj('carglass', plain('carglass', (0.004, 0.005, 0.007), 0.06, 0.1))
+tyres.obj('tyres', plain('tyres', (0.008, 0.008, 0.008), 0.7, 0.0))
+tail.obj('tail', emit_mat('tail', (1.0, 0.04, 0.02), 6.0)); head.obj('head', emit_mat('head', (1.0, 0.85, 0.6), 5.0))
+# worn crosswalk paint: white with noise wear showing asphalt through
+pm_, pnt_, pout_ = K.node_mat('paint'); pb_ = pnt_.nodes.new('ShaderNodeBsdfPrincipled'); pb_.inputs['Roughness'].default_value = 0.55
+ptc_ = pnt_.nodes.new('ShaderNodeTexCoord'); pn_ = pnt_.nodes.new('ShaderNodeTexNoise'); pn_.inputs['Scale'].default_value = 3.5; pn_.inputs['Detail'].default_value = 8
+pnt_.links.new(ptc_.outputs['Object'], pn_.inputs['Vector'])
+pr_ = pnt_.nodes.new('ShaderNodeValToRGB'); pnt_.links.new(pn_.outputs['Fac'], pr_.inputs[0])
+pr_.color_ramp.elements[0].position = 0.42; pr_.color_ramp.elements[0].color = (0.015, 0.015, 0.018, 1)
+pr_.color_ramp.elements[1].position = 0.52; pr_.color_ramp.elements[1].color = (0.42, 0.40, 0.36, 1)
+pnt_.links.new(pr_.outputs[0], pb_.inputs['Base Color']); pnt_.links.new(pb_.outputs[0], pout_.inputs[0])
+paint.obj('paint', pm_)
+# litter: flyers, tickets, a cup lid, flattened on the road near the camera
+litter = MB(); _lr = random.Random(77)
+for i in range(70):
+    lx, ly = _lr.uniform(-SW + 1, SW - 1), CAMY + 2.5 + _lr.random() ** 1.8 * 28
+    b0 = frame_at(lx, ly)[0] + Vector((0, 0, 0.006 + i * 0.0001)); a_ = _lr.uniform(0, 3.14)
+    w_, h_ = (_lr.uniform(0.1, 0.25), _lr.uniform(0.07, 0.33)) if i > 5 else (0.3, 0.42)
+    u_ = Vector((math.cos(a_), math.sin(a_), 0)); v_ = Vector((-u_.y, u_.x, 0))
+    t_ = tile(_lr.randrange(16), 4, 4)
+    litter.quad(b0 - u_ * w_ - v_ * h_, b0 + u_ * w_ - v_ * h_, b0 + u_ * w_ + v_ * h_, b0 - u_ * w_ + v_ * h_, t_)
+_lm, _lnt, _lo = K.node_mat('litter'); _lb = _lnt.nodes.new('ShaderNodeBsdfPrincipled'); _lb.inputs['Roughness'].default_value = 0.7
+_luv = _lnt.nodes.new('ShaderNodeUVMap'); _li = _lnt.nodes.new('ShaderNodeTexImage'); _li.image = bpy.data.images.load(os.path.join(HERE, 'ads_wide.png'))
+_lnt.links.new(_luv.outputs[0], _li.inputs['Vector']); _lh = _lnt.nodes.new('ShaderNodeHueSaturation'); _lh.inputs['Saturation'].default_value = 0.5; _lh.inputs['Value'].default_value = 0.8
+_lnt.links.new(_li.outputs['Color'], _lh.inputs['Color']); _lnt.links.new(_lh.outputs[0], _lb.inputs['Base Color']); _lnt.links.new(_lb.outputs[0], _lo.inputs[0])
+litter.obj('litter', _lm)
+# steam grate near the camera: dark bars on the road, steam card rises from it
+grate = MB(); gx_, gy_ = -2.6, CAMY + 11.0
+for k_ in range(9):
+    b0 = frame_at(gx_ - 0.6 + k_ * 0.15, gy_)[0] + Vector((0, 0, 0.004))
+    grate.quad(b0 + Vector((-0.04, -0.5, 0)), b0 + Vector((0.04, -0.5, 0)), b0 + Vector((0.04, 0.5, 0)), b0 + Vector((-0.04, 0.5, 0)))
+grate.obj('grate', plain('grate', (0.05, 0.05, 0.05), 0.35, 0.0))
+import human_kit2
 _sil = A.silhouette_mat()
 _var = []
 for v in range(6):
-    pm_ = human_kit.make_person('crowd%d' % v, h=random.uniform(1.62, 1.85), build=random.uniform(0.9, 1.15), pose=('walk' if v % 2 else 'stand'),
-                                phase=random.random(), coat=random.choice((0.0, 0.5, 0.8)), skirt=(v == 4), seed=10 + v)
+    pm_ = human_kit2.make_figure('crowd%d' % v, kind=('gent', 'worker', 'gent', 'shop', 'gent', 'worker')[v], h=random.uniform(1.66, 1.86),
+                                 build=random.uniform(0.92, 1.12), pose=('walk' if v % 2 else 'stand'), phase=random.random(), seed=10 + v, hat=False)
     pm_.data.materials.clear(); pm_.data.materials.append(_sil)
     for p_ in pm_.data.polygons: p_.material_index = 0
     pm_.location = (0, 0, -500); _var.append(pm_)
@@ -315,10 +414,10 @@ lv = nt.nodes.new('ShaderNodeValue'); lv.outputs[0].default_value = 2.2
 le = nt.nodes.new('ShaderNodeEmission'); le.inputs['Color'].default_value = (1.0, 0.74, 0.45, 1)
 nt.links.new(wave_off(nt, lv.outputs[0]), le.inputs['Strength']); nt.links.new(le.outputs[0], out.inputs[0])
 lamps.obj('lamps', m)
-city = [o for o in sc.objects if o.name in ('walls', 'props', 'props2', 'shops', 'frames', 'taxis', 'screens_w', 'screens_t', 'lamps')] + _crowd_objs
+city = [o for o in sc.objects if o.name in ('walls', 'props', 'props2', 'shops', 'frames', 'taxis', 'screens_w', 'screens_t', 'lamps', 'carglass', 'tyres', 'tail', 'head', 'paint', 'litter', 'grate') or o.name.startswith('Circle')] + _crowd_objs
 
 # steam from street vents + haze cards between near and far towers (camera-only soft cards)
-for i, (sx_, sy_, sw_, sh_) in enumerate(((-4.0, 22, 5, 9), (5.5, 38, 6, 11), (-2.0, 62, 9, 14), (3.0, 95, 14, 18))):
+for i, (sx_, sy_, sw_, sh_) in enumerate(((-2.6, CAMY + 11.6, 2.6, 5.5), (5.5, 38, 6, 11), (-2.0, 62, 9, 14), (3.0, 95, 14, 18), (-SW - 7, 60, 16, 90), (SW + 7, 60, 16, 90), (-SW - 16, 105, 22, 80), (SW + 16, 105, 22, 80))):
     bpy.ops.mesh.primitive_plane_add(size=1); st_ = bpy.context.active_object
     st_.location = frame_at(sx_, sy_)[0] + Vector((0, 0, sh_ / 2)); st_.scale = (sw_, sh_, 1); st_.rotation_euler = (math.radians(90), 0, 0)
     m_, nt_, out_ = K.node_mat('steam%d' % i)
@@ -331,7 +430,7 @@ for i, (sx_, sy_, sw_, sh_) in enumerate(((-4.0, 22, 5, 9), (5.5, 38, 6, 11), (-
     gm_ = nt_.nodes.new('ShaderNodeMapping'); gm_.inputs['Scale'].default_value = (2.0, 2.0, 2.0)
     nt_.links.new(tc_.outputs['Object'], gm_.inputs['Vector']); nt_.links.new(gm_.outputs[0], gr_.inputs['Vector'])
     am = nt_.nodes.new('ShaderNodeMapRange'); am.inputs['From Min'].default_value = 0.45; am.inputs['From Max'].default_value = 0.8
-    am.inputs['To Max'].default_value = 0.35 if i < 2 else 0.22; nt_.links.new(nz_.outputs['Fac'], am.inputs['Value'])
+    am.inputs['To Max'].default_value = (0.35 if i < 2 else 0.22) if i < 4 else float(os.environ.get('HZC', '0.18')); nt_.links.new(nz_.outputs['Fac'], am.inputs['Value'])
     am2 = nt_.nodes.new('ShaderNodeMath'); am2.operation = 'MULTIPLY'; nt_.links.new(am.outputs[0], am2.inputs[0]); nt_.links.new(gr_.outputs['Fac'], am2.inputs[1])
     e_ = nt_.nodes.new('ShaderNodeEmission'); e_.inputs['Color'].default_value = (0.9, 0.62, 0.42, 1); e_.inputs['Strength'].default_value = 0.6
     tr_ = nt_.nodes.new('ShaderNodeBsdfTransparent'); mx_ = nt_.nodes.new('ShaderNodeMixShader')
@@ -342,12 +441,10 @@ for i, (sx_, sy_, sw_, sh_) in enumerate(((-4.0, 22, 5, 9), (5.5, 38, 6, 11), (-
 
 # the one person in the street, back to camera, looking up at the coin
 sil = A.silhouette_mat()
-import human_kit2
-man = human_kit2.make_figure('man', kind='gent', h=1.78, pose='stand', seed=3, hat=False, cols=dict(coat=(0.012, 0.011, 0.012), trous=(0.01, 0.01, 0.012)))
-man.data.materials.clear(); man.data.materials.append(sil)
-for p_ in man.data.polygons: p_.material_index = 0
+import human_real as HR
+man = HR.make_modern('man', pose='lookup', seed=3, h=1.78)
 man.location = frame_at(0.6, CAMY + 7.0)[0]
-man.rotation_euler = (math.radians(-6), 0, math.radians(180))
+man.rotation_euler = (0, 0, math.radians(180))
 city.append(man)
 
 # ---------------- the coin-sun (worn gold, rising behind the skyline) ----------------
@@ -384,8 +481,8 @@ A.cloud_deck(260, 3200, Vector((0, CY, CZ1)), density=0.42, scale=10, stretch=4,
 
 # ---------------- camera: slow push over the rooftops ----------------
 cam_d.lens = float(os.environ.get('LENS', '24'))
-CH = float(os.environ.get('CAMH', '2.2'))
-PIT = float(os.environ.get('PIT', '97.0'))
+CH = float(os.environ.get('CAMH', '1.5'))
+PIT = float(os.environ.get('PIT', '102.5'))
 for t, yy, pitch in ((0.0, CAMY - 1.0, PIT), (3.9, CAMY + 1.2, PIT + 0.3)):
     cam.location = (0, yy, hz(0, yy) + CH); cam.rotation_euler = (math.radians(pitch), 0, 0)
     cam.keyframe_insert('location', frame=F(t)); cam.keyframe_insert('rotation_euler', frame=F(t))

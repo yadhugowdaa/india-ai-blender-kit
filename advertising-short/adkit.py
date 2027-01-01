@@ -172,7 +172,7 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     nt.links.new(wsoft.outputs[0], nz2.inputs[1]); nt.links.new(nz.outputs['Fac'], nz2.inputs[2])
     mx = nt.nodes.new('ShaderNodeMixRGB'); mx.inputs[0].default_value = 0.04
     nt.links.new(nz2.outputs[0], mx.inputs[1]); nt.links.new(fine.outputs['Fac'], mx.inputs[2])
-    mcol = molten_flow(nt, tc.outputs['Object'], r * 0.5, cream=((1.0, 0.88, 0.62) if soft else (1.0, 0.84, 0.48)), rust=((0.93, 0.60, 0.30) if soft else (0.80, 0.38, 0.09)), stretch=1.6)
+    mcol = molten_flow(nt, tc.outputs['Object'], r * 0.5, cream=((1.0, 0.90, 0.66) if soft else (1.0, 0.84, 0.48)), rust=((0.66, 0.32, 0.12) if soft else (0.80, 0.38, 0.09)), stretch=(3.2 if soft else 1.6))
     # calm the flow behind the lettering: inner disc blends toward smooth warm gold
     calm = nt.nodes.new('ShaderNodeMapRange'); calm.interpolation_type = 'SMOOTHSTEP'
     calm.inputs['From Min'].default_value = 0.55; calm.inputs['From Max'].default_value = 0.82
