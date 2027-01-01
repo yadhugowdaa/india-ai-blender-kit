@@ -1,0 +1,36 @@
+# Advertising Short: shared kit + hand-off rules (read before building any scene)
+
+Plan: ../visual-plan-v1.md. Voice 56.7 s. VERTICAL 1080x1920, 30 fps, Cycles, motion blur on.
+Look bar = Dhruv "2027" 3D scenes, better than yesterday's ~80% match. No subtitles. Text ONLY where the plan has it
+($1.3 TRILLION on the coin, the notice, 1841 clock, 25% wedge, V. B. PALMER sign), inside title-safe (inner 90%), readable size.
+
+## Files (copy all into one folder on the render computer)
+- kit30.py: setup (CPU; set env GPU=OPTIX or CUDA on the laptop), streak_grass, sky, halo, look_at, smooth, resumable render.
+- human_kit.py: make_person (tiny figures). adkit.py: vertical setup, GLOBAL frame map, Planet, coin_sun, sky presets NIGHT/DAWN, sun_lights, finish (haze + glow + barrel + render).
+- scene01_02.py: example scene (shots 1+2). Test frame: scene01-test-frame.jpg.
+
+## Render rule (this is what lets every computer work at once)
+Each scene script is deterministic (random.seed) and renders GLOBAL frame numbers, so any computer renders any range:
+  FA=200 FB=260 RES=100 SPP=16 OUT=frames/ blender -b -P scene03_05.py      (laptop: add GPU=OPTIX)
+Frames: JPEG q92 named NNNN.jpg. Keep frames OFF project storage (9.4/10 GB). Resumable: existing frames are skipped.
+Speed measured 1 Jan: cloud 4 CPU, 1080x1920, 16 spp, scene 1 = ~40 s/frame (+~8 s scene build per launch).
+
+## Shared rules
+- Camera: 1080x1920, sensor_fit HORIZONTAL, lens 20-26 mm, barrel 0.06 in finish(). Slow continuous moves, ease in/out, >=2.5 s readable hold on each main object.
+- Light: key SUN from BEHIND the subject (from the sun toward camera) + weak cool fill from camera side. Figures = silhouettes (silhouette_mat) when backlit.
+- Sky: navy depth + stars, warm only near the sun (adkit NIGHT/DAWN, key between presets to relight inside one shot).
+- The coin-sun: adkit.coin_sun(). Same object everywhere the sun appears (Egypt dawn sun, 25% coin, ending).
+- Haze: finish() mist over ground only, never over the sky. Post glow tiny (silhouettes must stay black).
+- Toy scale is fine: only the picture matters. Planet R 150 default.
+
+## Joins (frame numbers are GLOBAL; scene A's LAST frame must equal scene B's FIRST frame on screen)
+| Join | Frame | What both sides must show |
+|---|---|---|
+| 02 -> 03 | 186/187 | Amber dawn, coin-sun centred, ~18% of frame width, centre at ~40% from top; sand planet curve at ~52% from top; no screens left. 03 starts here and descends into the Egypt street. |
+| 03 -> 04 | 450/451 | Papyrus notice fills ~80% of frame width, centred, gold coin resting on it lower right. |
+| 04 -> 05 | 621/622 | Wide of the street from ~12 m up, weaver shop warm-lit, others dim, red cloth down the street. |
+| 05 -> 06 | 750/751 | Gold threads from readers converge on the shop door; camera looking down ~35 deg. |
+| 06 -> 07 | 867/868 | Film-burn flash (2D, in the join): ~3 frames near-white. 07 starts on night sky with stars settling. |
+| 07 -> 08 | 1104/1105 | Camera ~3 m above the giant newspaper page, columns running away to the horizon, thousands of tiny readers. |
+| 08 -> 09 | 1416/1417 | Street of the page at dusk, Palmer's office door centred, window warm. |
+| 09 -> 10 | 1503/1504 | Same framing, camera starts rising. 10 must end on the opening composition of 01 (coin-sun + screen planet). |
