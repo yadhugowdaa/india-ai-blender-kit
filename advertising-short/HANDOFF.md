@@ -9,11 +9,24 @@ Look bar = Dhruv "2027" 3D scenes, better than yesterday's ~80% match. No subtit
 - human_kit.py: make_person (tiny figures). adkit.py: vertical setup, GLOBAL frame map, Planet, coin_sun, sky presets NIGHT/DAWN, sun_lights, finish (haze + glow + barrel + render).
 - scene01_02.py: example scene (shots 1+2). Test frame: scene01-test-frame.jpg.
 
+## Blender version (1 Jan 13:45 UTC): ALL computers use Blender 5.3.0 (same as the laptop)
+Cloud install: curl -sSL https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz | tar xJ -C /home/user
+Cloud run (needs Vulkan via lavapipe, else it dies on libEGL):  sh b5.sh sceneXX.py   (see b5.sh)
+adkit.finish() supports 5.x node-group compositing. Shader MixRGB still works in 5.3 shaders; in the COMPOSITOR use ShaderNodeMath / ShaderNodeMix.
+
+## Look rules after luffy's "Claudish" note (1 Jan 13:32 UTC) - apply to EVERY scene
+- ONE mood per scene: deep blue night + warm gold (or the scene's one colour). No rainbow, no full-saturation icons. Ad posters: HueSat 0.5, warm tint.
+- Real stuff, not primitives: rooftops with parapets, water tanks, wires, window rows, streets, frames + supports on hoardings.
+- Depth: foreground / middle / far layers, haze grows with distance (adkit.HAZE_DUSK, haze ~0.85), softer contrast far away.
+- Scale: tiny silhouetted people against the light.
+- Coin-sun: adkit.coin_sun(..., worn=0.45) = patina, scratches, bead ring, slightly uneven stamp.
+- Film grain: added at the JOIN step (ffmpeg noise=alls=6:allf=t), not in Blender.
+
 ## Render rule (this is what lets every computer work at once)
 Each scene script is deterministic (random.seed) and renders GLOBAL frame numbers, so any computer renders any range:
   FA=200 FB=260 RES=100 SPP=16 OUT=frames/ blender -b -P scene03_05.py      (laptop: add GPU=OPTIX)
 Frames: JPEG q92 named NNNN.jpg. Keep frames OFF project storage (9.4/10 GB). Resumable: existing frames are skipped.
-Speed measured 1 Jan: cloud 4 CPU, 1080x1920, 16 spp, scene 1 = ~40 s/frame (+~8 s scene build per launch).
+Speed measured 1 Jan: cloud 4 CPU ~40 s/frame; LAPTOP RTX 3050 OPTIX 12.7 s/frame (Blender 5.3, 1.4 GB VRAM), 1080x1920 16 spp.
 
 ## Shared rules
 - Camera: 1080x1920, sensor_fit HORIZONTAL, lens 20-26 mm, barrel 0.06 in finish(). Slow continuous moves, ease in/out, >=2.5 s readable hold on each main object.

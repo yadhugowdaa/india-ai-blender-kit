@@ -49,11 +49,12 @@ class Planet:
         return Vector((x, y, self.hz(x, y))) + self.up(x, y) * lift
 
 # ---------------- coin-sun (the motif) ----------------
-def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25, -0.36)), ancient=None):
+def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25, -0.36)), ancient=None, worn=0.0):
     """Gold coin that IS the sun. Faces -Y (the camera side). Creamy banded flow on the face
     (fix for yesterday's 'blotchy' sun), minted rim rings, stamped serif text in relief.
     ancient: keyable face swap is done by hiding text objects and raising 'age' (0 modern -> 1 worn/ancient).
     Returns (coin_obj, emission_node, text_objs, age_socket)."""
+    WORN = worn
     bpy.ops.mesh.primitive_cylinder_add(vertices=192, radius=r, depth=r * 0.12, location=loc)
     coin = bpy.context.active_object; coin.rotation_euler = (math.radians(90), 0, 0)
     bpy.ops.object.shade_smooth()
@@ -93,6 +94,25 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     ring.color_ramp.elements[-1].position = 1.0; ring.color_ramp.elements[-1].color = (0.75, 0.75, 0.75, 1)
     mul = nt.nodes.new('ShaderNodeMixRGB'); mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1.0
     nt.links.new(cr.outputs[0], mul.inputs[1]); nt.links.new(ring.outputs[0], mul.inputs[2])
+    # worn: patina blotches + fine scratches (old gold, not a fresh yellow disc)
+    if worn > 0:
+        pat = nt.nodes.new('ShaderNodeTexNoise'); pat.inputs['Scale'].default_value = 3.5 / r * 10; pat.inputs['Detail'].default_value = 6
+        nt.links.new(tc.outputs['Object'], pat.inputs['Vector'])
+        pr = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(pat.outputs['Fac'], pr.inputs[0])
+        pr.color_ramp.elements[0].position = 0.42; pr.color_ramp.elements[0].color = (0.55, 0.34, 0.16, 1)
+        pr.color_ramp.elements[1].position = 0.62; pr.color_ramp.elements[1].color = (1, 1, 1, 1)
+        scm = nt.nodes.new('ShaderNodeMapping'); scm.inputs['Scale'].default_value = (40 / r * 10, 1.2 / r * 10, 1); scm.inputs['Rotation'].default_value = (0, 0, 0.5)
+        nt.links.new(tc.outputs['Object'], scm.inputs['Vector'])
+        scr = nt.nodes.new('ShaderNodeTexNoise'); scr.inputs['Scale'].default_value = 1.0; scr.inputs['Detail'].default_value = 2
+        nt.links.new(scm.outputs[0], scr.inputs['Vector'])
+        sr = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(scr.outputs['Fac'], sr.inputs[0])
+        sr.color_ramp.elements[0].position = 0.60; sr.color_ramp.elements[0].color = (1, 1, 1, 1)
+        sr.color_ramp.elements[1].position = 0.66; sr.color_ramp.elements[1].color = (0.7, 0.55, 0.4, 1)
+        w1 = nt.nodes.new('ShaderNodeMixRGB'); w1.blend_type = 'MULTIPLY'; w1.inputs[0].default_value = worn * 1.6
+        nt.links.new(mul.outputs[0], w1.inputs[1]); nt.links.new(pr.outputs[0], w1.inputs[2])
+        w2 = nt.nodes.new('ShaderNodeMixRGB'); w2.blend_type = 'MULTIPLY'; w2.inputs[0].default_value = min(1.0, worn * 1.4)
+        nt.links.new(w1.outputs[0], w2.inputs[1]); nt.links.new(sr.outputs[0], w2.inputs[2])
+        mul = w2
     # age: 0 modern bright mint -> 1 ancient worn (darker, redder, more noise)
     age = nt.nodes.new('ShaderNodeValue'); age.outputs[0].default_value = 0.0
     worn = nt.nodes.new('ShaderNodeMixRGB'); worn.blend_type = 'MULTIPLY'
@@ -115,7 +135,8 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
         cu.font = bpy.data.fonts.load(SERIF); cu.size = r * size; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
         cu.extrude = r * size * 0.04; cu.bevel_depth = r * size * 0.012
         o = bpy.data.objects.new('cointxt', cu); bpy.context.scene.collection.objects.link(o)
-        o.parent = coin; o.location = (0, r * yoff, r * 0.061)
+        o.parent = coin; o.location = (r * 0.012 * (1 if yoff > 0 else -1) * WORN * 2, r * yoff, r * 0.061)
+        o.rotation_euler = (0, 0, math.radians(-2.5 * WORN * 2 if yoff > 0 else 1.5 * WORN * 2))
         o.data.materials.append(tm); o.visible_shadow = False; o.pass_index = 1; txts.append(o)
     bpy.ops.mesh.primitive_torus_add(major_radius=r * 0.955, minor_radius=r * 0.04, major_segments=192, minor_segments=16)
     rim = bpy.context.active_object; bpy.ops.object.shade_smooth()
@@ -133,7 +154,16 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     rem = rnt.nodes.new('ShaderNodeEmission'); rnt.links.new(rmp.outputs[0], rem.inputs['Color']); rem.inputs['Strength'].default_value = strength * 1.2
     rnt.links.new(rem.outputs[0], rout.inputs[0])
     rim.data.materials.append(rm); rim2.data.materials.append(rm)
-    # text also gets the same fake light so letters read as stamped relief
+    # period-style bead ring (like old minted coins)
+    if WORN > 0:
+        import random as _r
+        rg = _r.Random(5)
+        for i in range(72):
+            ang = 2 * math.pi * i / 72
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 0.016 * rg.uniform(0.8, 1.15), segments=10, ring_count=6,
+                                                 location=(math.cos(ang) * r * 0.875, math.sin(ang) * r * 0.875, r * 0.06))
+            bd = bpy.context.active_object; bd.parent = coin; bd.pass_index = 1; bd.visible_shadow = False
+            bd.data.materials.append(rm)
     # soft glow halo behind the coin (in 3D, so backlit silhouettes stay black)
     cam = bpy.context.scene.camera
     hp, hmu = K.halo(Vector(loc), r * 1.15, cam.location if cam else Vector((0, -50, 5)), (1.0, 0.45, 0.12), 3.0)
@@ -145,6 +175,8 @@ if not os.path.exists(SERIF):  # laptop (Windows)
     SERIF = 'C:/Windows/Fonts/georgiab.ttf'
 
 # ---------------- sky presets (navy depth + stars, warm only near the sun) ----------------
+DUSK_BLUE = dict(grad=[(0.16, 0.09, 0.07), (0.035, 0.045, 0.10), (0.004, 0.008, 0.03)], glow=(0.55, 0.26, 0.08), stars=1.6)
+HAZE_DUSK = (0.24, 0.15, 0.14)
 NIGHT = dict(grad=[(0.10, 0.045, 0.03), (0.02, 0.018, 0.045), (0.002, 0.003, 0.014)], glow=(0.22, 0.08, 0.02), stars=2.5)
 DAWN = dict(grad=[(0.55, 0.28, 0.10), (0.16, 0.10, 0.10), (0.02, 0.03, 0.07)], glow=(0.9, 0.45, 0.12), stars=0.0)
 def sky(sc, sun_dir, keys, glow_pow=40.0, clouds=0.35, cloud_col=(0.09, 0.05, 0.05), nf=1800):
@@ -165,32 +197,65 @@ def sun_lights(sun_dir, key_e=2.5, key_col=(1.0, 0.72, 0.42), fill_e=0.25, fill_
 def silhouette_mat(): return K.silhouette_mat()
 
 # ---------------- finishing: haze over ground (not sky), soft glow, slight barrel ----------------
+def _out(node, *names):
+    for n in names:
+        if n in node.outputs: return node.outputs[n]
+    raise KeyError(names)
+
 def finish(sc, haze=0.45, haze_col=(0.09, 0.045, 0.045), mist_start=8, mist_depth=110, barrel=0.06, glow_thr=1.2, glow_mix=-0.8):
+    """Works on Blender 4.2 (cloud, old) and 5.x (laptop + cloud 5.3.0 = the standard now)."""
     sc.render.film_transparent = True
-    vl = sc.view_layers[0]; vl.use_pass_mist = True; vl.use_pass_environment = True
+    vl = sc.view_layers[0]; vl.use_pass_mist = True; vl.use_pass_environment = True; vl.use_pass_object_index = True
     sc.world.mist_settings.start = mist_start; sc.world.mist_settings.depth = mist_depth; sc.world.mist_settings.falloff = 'LINEAR'
-    sc.use_nodes = True; ct = sc.node_tree; ct.nodes.clear()
-    rl = ct.nodes.new('CompositorNodeRLayers')
-    mm = ct.nodes.new('CompositorNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = haze
-    ct.links.new(rl.outputs['Mist'], mm.inputs[0])
-    mm2 = ct.nodes.new('CompositorNodeMath'); mm2.operation = 'MULTIPLY'
-    ct.links.new(mm.outputs[0], mm2.inputs[0]); ct.links.new(rl.outputs['Alpha'], mm2.inputs[1])
-    # objects with pass_index 1 (coin-sun, glowing hero props) get no haze
-    vl.use_pass_object_index = True
-    idm = ct.nodes.new('CompositorNodeIDMask'); idm.index = 1; ct.links.new(rl.outputs['IndexOB'], idm.inputs[0])
-    inv = ct.nodes.new('CompositorNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
-    ct.links.new(idm.outputs[0], inv.inputs[1])
-    mm3 = ct.nodes.new('CompositorNodeMath'); mm3.operation = 'MULTIPLY'
-    ct.links.new(mm2.outputs[0], mm3.inputs[0]); ct.links.new(inv.outputs[0], mm3.inputs[1])
-    mm2 = mm3
-    hz_c = ct.nodes.new('CompositorNodeMixRGB'); hz_c.inputs[2].default_value = (*haze_col, 1)
-    ct.links.new(mm2.outputs[0], hz_c.inputs[0]); ct.links.new(rl.outputs['Image'], hz_c.inputs[1])
-    sa = ct.nodes.new('CompositorNodeSetAlpha'); ct.links.new(hz_c.outputs[0], sa.inputs['Image']); ct.links.new(rl.outputs['Alpha'], sa.inputs['Alpha'])
-    ao = ct.nodes.new('CompositorNodeAlphaOver'); ct.links.new(rl.outputs['Env'], ao.inputs[1]); ct.links.new(sa.outputs[0], ao.inputs[2])
-    gl = ct.nodes.new('CompositorNodeGlare'); gl.glare_type = 'FOG_GLOW'; gl.quality = 'HIGH'; gl.threshold = glow_thr; gl.size = 9; gl.mix = glow_mix
+    B5 = bpy.app.version >= (5, 0, 0)
+    if B5:
+        ct = bpy.data.node_groups.new('comp', 'CompositorNodeTree'); sc.compositing_node_group = ct
+        ct.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+        MATH = 'ShaderNodeMath'
+    else:
+        sc.use_nodes = True; ct = sc.node_tree; ct.nodes.clear(); MATH = 'CompositorNodeMath'
+    rl = ct.nodes.new('CompositorNodeRLayers'); rl.scene = sc
+    def math(op, a_, b_):
+        n = ct.nodes.new(MATH); n.operation = op
+        for k, v in enumerate((a_, b_)):
+            if isinstance(v, (int, float)): n.inputs[k].default_value = v
+            else: ct.links.new(v, n.inputs[k])
+        return n.outputs[0]
+    f = math('MULTIPLY', _out(rl, 'Mist'), haze)
+    f = math('MULTIPLY', f, _out(rl, 'Alpha'))
+    idm = ct.nodes.new('CompositorNodeIDMask')
+    if B5: idm.inputs['Index'].default_value = 1
+    else: idm.index = 1
+    ct.links.new(_out(rl, 'IndexOB', 'Object Index'), idm.inputs[0])
+    f = math('MULTIPLY', f, math('SUBTRACT', 1.0, idm.outputs[0]))
+    if B5:
+        mx = ct.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+        ct.links.new(f, mx.inputs['Factor']); ct.links.new(_out(rl, 'Image'), mx.inputs[6]); mx.inputs[7].default_value = (*haze_col, 1)
+        mix_out = mx.outputs[2]
+    else:
+        mx = ct.nodes.new('CompositorNodeMixRGB'); mx.inputs[2].default_value = (*haze_col, 1)
+        ct.links.new(f, mx.inputs[0]); ct.links.new(_out(rl, 'Image'), mx.inputs[1]); mix_out = mx.outputs[0]
+    sa = ct.nodes.new('CompositorNodeSetAlpha'); ct.links.new(mix_out, sa.inputs['Image']); ct.links.new(_out(rl, 'Alpha'), sa.inputs['Alpha'])
+    ao = ct.nodes.new('CompositorNodeAlphaOver')
+    if B5:
+        ct.links.new(_out(rl, 'Env', 'Environment'), ao.inputs['Background']); ct.links.new(sa.outputs[0], ao.inputs['Foreground'])
+    else:
+        ct.links.new(_out(rl, 'Env', 'Environment'), ao.inputs[1]); ct.links.new(sa.outputs[0], ao.inputs[2])
+    gl = ct.nodes.new('CompositorNodeGlare')
+    if B5:
+        gl.inputs['Type'].default_value = 'Fog Glow'; gl.inputs['Quality'].default_value = 'High'
+        gl.inputs['Threshold'].default_value = glow_thr; gl.inputs['Size'].default_value = 0.5
+        gl.inputs['Strength'].default_value = max(0.0, 1.0 + glow_mix)  # old mix -0.8 ~ strength 0.2
+    else:
+        gl.glare_type = 'FOG_GLOW'; gl.quality = 'HIGH'; gl.threshold = glow_thr; gl.size = 9; gl.mix = glow_mix
     ct.links.new(ao.outputs[0], gl.inputs['Image'])
-    ld = ct.nodes.new('CompositorNodeLensdist'); ld.inputs['Distortion'].default_value = barrel; ld.inputs['Dispersion'].default_value = 0.004; ld.use_fit = True
+    ld = ct.nodes.new('CompositorNodeLensdist'); ld.inputs['Distortion'].default_value = barrel; ld.inputs['Dispersion'].default_value = 0.004
+    if B5: ld.inputs['Fit'].default_value = True
+    else: ld.use_fit = True
     ct.links.new(gl.outputs[0], ld.inputs['Image'])
-    co = ct.nodes.new('CompositorNodeComposite'); ct.links.new(ld.outputs[0], co.inputs[0])
+    if B5:
+        go = ct.nodes.new('NodeGroupOutput'); ct.links.new(ld.outputs[0], go.inputs[0])
+    else:
+        co = ct.nodes.new('CompositorNodeComposite'); ct.links.new(ld.outputs[0], co.inputs[0])
     if os.environ.get('SAVEBLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVEBLEND'])
     K.render(sc, os.environ.get('OUT', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'frames', '')))
