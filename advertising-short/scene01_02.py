@@ -408,7 +408,13 @@ def screen_mat(name, atlas):
     pm = nt.nodes.new('ShaderNodeMath'); pm.operation = 'MULTIPLY'; pm.inputs[1].default_value = float(os.environ.get('SCR', '2.2'))
     nt.links.new(px.outputs[0], pm.inputs[0])
     e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(tint.outputs[2], e.inputs['Color']); nt.links.new(wave_off(nt, pm.outputs[0]), e.inputs['Strength'])
-    nt.links.new(e.outputs[0], out.inputs[0])
+    db = nt.nodes.new('ShaderNodeBsdfPrincipled'); db.inputs['Roughness'].default_value = 0.45
+    dk = nt.nodes.new('ShaderNodeMix'); dk.data_type = 'RGBA'; dk.blend_type = 'MULTIPLY'; dk.inputs['Factor'].default_value = 1.0
+    nt.links.new(tint.outputs[2], dk.inputs[6]); dk.inputs[7].default_value = (0.42, 0.36, 0.30, 1); nt.links.new(dk.outputs[2], db.inputs['Base Color'])
+    dmx = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(e.outputs[0], dmx.inputs[1])
+    dad = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(e.outputs[0], dad.inputs[0]); nt.links.new(db.outputs[0], dad.inputs[1]); nt.links.new(dad.outputs[0], dmx.inputs[2])
+    df = dmx.inputs[0]; df.default_value = 0.0; df.keyframe_insert('default_value', frame=F(4.3)); df.default_value = 1.0; df.keyframe_insert('default_value', frame=F(4.8))
+    nt.links.new(dmx.outputs[0], out.inputs[0])
     return m
 scr_w.obj('screens_w', screen_mat('scrw', 'ads_wide.png'))
 _sm = screen_mat('shops', 'ads_wide.png')
@@ -503,13 +509,64 @@ _sr = _snt.nodes.new('ShaderNodeMath'); _sr.operation = 'MAXIMUM'; _snt.links.ne
 _gt = gm.node_tree; _go = [n for n in _gt.nodes if n.type == 'OUTPUT_MATERIAL'][0]; _gsrc = _go.inputs['Surface'].links[0].from_socket
 _gtc = _gt.nodes.new('ShaderNodeTexCoord'); _gw = _gt.nodes.new('ShaderNodeTexWave'); _gw.inputs['Scale'].default_value = 0.06
 _gw.inputs['Distortion'].default_value = 6.0; _gw.inputs['Detail'].default_value = 3.0; _gt.links.new(_gtc.outputs['Object'], _gw.inputs['Vector'])
-_gr = _gt.nodes.new('ShaderNodeValToRGB'); _gt.links.new(_gw.outputs['Fac'], _gr.inputs[0])
+_gmp = _gt.nodes.new('ShaderNodeMapping'); _gmp.inputs['Rotation'].default_value = (0, 0, 0.9); _gt.links.new(_gtc.outputs['Object'], _gmp.inputs['Vector'])
+_gw2 = _gt.nodes.new('ShaderNodeTexWave'); _gw2.inputs['Scale'].default_value = 0.025; _gw2.inputs['Distortion'].default_value = 9.0; _gw2.inputs['Detail'].default_value = 2.0; _gt.links.new(_gmp.outputs[0], _gw2.inputs['Vector'])
+_gn2 = _gt.nodes.new('ShaderNodeTexNoise'); _gn2.inputs['Scale'].default_value = 0.012; _gn2.inputs['Detail'].default_value = 2; _gt.links.new(_gtc.outputs['Object'], _gn2.inputs['Vector'])
+_gnr = _gt.nodes.new('ShaderNodeMapRange'); _gnr.inputs['From Min'].default_value = 0.4; _gnr.inputs['From Max'].default_value = 0.6; _gt.links.new(_gn2.outputs['Fac'], _gnr.inputs['Value'])
+_gwm = _gt.nodes.new('ShaderNodeMix'); _gwm.data_type = 'FLOAT'; _gt.links.new(_gnr.outputs[0], _gwm.inputs['Factor']); _gt.links.new(_gw.outputs['Fac'], _gwm.inputs[2]); _gt.links.new(_gw2.outputs['Fac'], _gwm.inputs[3])
+_gdn = _gt.nodes.new('ShaderNodeTexNoise'); _gdn.inputs['Scale'].default_value = 0.02; _gdn.inputs['Detail'].default_value = 3; _gt.links.new(_gtc.outputs['Object'], _gdn.inputs['Vector'])
+_gwf = _gt.nodes.new('ShaderNodeMath'); _gwf.operation = 'MULTIPLY_ADD'; _gt.links.new(_gwm.outputs[0], _gwf.inputs[0]); _gwf.inputs[1].default_value = 0.35; _gt.links.new(_gdn.outputs['Fac'], _gwf.inputs[2])
+_gr = _gt.nodes.new('ShaderNodeValToRGB'); _gt.links.new(_gwf.outputs[0], _gr.inputs[0]); _gr.color_ramp.elements[0].position = 0.35; _gr.color_ramp.elements[1].position = 0.95
 _gr.color_ramp.elements[0].color = (0.16, 0.085, 0.035, 1); _gr.color_ramp.elements[1].color = (0.55, 0.34, 0.15, 1)
 _gsb = _gt.nodes.new('ShaderNodeBsdfPrincipled'); _gsb.inputs['Roughness'].default_value = 0.9; _gsb.inputs['Specular IOR Level'].default_value = 0.1
 _gt.links.new(_gr.outputs[0], _gsb.inputs['Base Color'])
-_gbp = _gt.nodes.new('ShaderNodeBump'); _gbp.inputs['Strength'].default_value = 0.5; _gt.links.new(_gw.outputs['Fac'], _gbp.inputs['Height']); _gt.links.new(_gbp.outputs['Normal'], _gsb.inputs['Normal'])
+_gbp = _gt.nodes.new('ShaderNodeBump'); _gbp.inputs['Strength'].default_value = 0.5; _gt.links.new(_gwf.outputs[0], _gbp.inputs['Height']); _gt.links.new(_gbp.outputs['Normal'], _gsb.inputs['Normal'])
 _gmx = _gt.nodes.new('ShaderNodeMixShader'); _gt.links.new(_gsrc, _gmx.inputs[1]); _gt.links.new(_gsb.outputs[0], _gmx.inputs[2]); _gt.links.new(_gmx.outputs[0], _go.inputs['Surface'])
 _gf = _gmx.inputs[0]; _gf.default_value = 0.0; _gf.keyframe_insert('default_value', frame=F(T_SINK0)); _gf.default_value = 1.0; _gf.keyframe_insert('default_value', frame=F(5.3))
+# (b) ledges / roof tanks / awnings catch the dawn light from 130 on
+_lb2 = [n for n in bpy.data.materials['ledges'].node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0].inputs['Base Color']
+_lb2.keyframe_insert('default_value', frame=F(4.3)); _lb2.default_value = (0.10, 0.085, 0.07, 1); _lb2.keyframe_insert('default_value', frame=F(4.9))
+# (c) far New York skyline: stepped setbacks, water tanks, spires, antennas, cranes; rises out of the dust from 130, low in the sand
+nyc = MB(); nyg = MB(); _nr = random.Random(41)
+for i in range(150):
+    fx = _nr.uniform(-520, 520); fy = _nr.uniform(170, 720)
+    if abs(fx) < 30 + (fy - 170) * 0.42: continue
+    base, ax, ay, up = frame_at(fx, fy); hw, hd = _nr.uniform(8, 18), _nr.uniform(8, 18)
+    hh = _nr.uniform(40, 120) * (1.0 if abs(fx) > 120 else 0.7); z0 = -12.0
+    tiers = _nr.choice((1, 2, 3, 3, 4))
+    for t_ in range(tiers):
+        th = hh * (0.55 if t_ == 0 else 0.45 / max(1, tiers - 1)) if tiers > 1 else hh
+        nyc.box(base + up * z0, ax, ay, up, hw, hd, th + 0.5); z0 += th; hw *= 0.72; hd *= 0.72
+    top = base + up * z0; r_ = _nr.random()
+    if r_ < 0.35: nyg.cyl(top, up, _nr.uniform(1.6, 2.6), _nr.uniform(3, 5), 10); nyg.cyl(top + up * 4.6, up, 0.4, 2.2, 6)   # water tank + cone
+    elif r_ < 0.55: nyg.box(top, ax, ay, up, hw * 0.35, hd * 0.35, _nr.uniform(8, 16)); nyg.box(top + up * 14, ax, ay, up, 0.35, 0.35, _nr.uniform(12, 30))   # spire
+    elif r_ < 0.75: nyg.box(top, ax, ay, up, 0.25, 0.25, _nr.uniform(10, 25))   # antenna
+    elif r_ < 0.85:   # tower crane
+        nyg.box(top, ax, ay, up, 0.8, 0.8, 28); nyg.box(top + up * 28 + ax * 10, ax, ay, up, 16, 0.5, 0.6); nyg.box(top + up * 28 - ax * 8, ax, ay, up, 2.2, 1.2, 1.5)
+nyc.obj('nyc', m_walls); nyg.obj('nycgear', bpy.data.materials['ledges'])
+for o_ in (bpy.data.objects['nyc'], bpy.data.objects['nycgear']):
+    o_.hide_render = True; o_.keyframe_insert('hide_render', frame=F(4.3) - 1); o_.hide_render = False; o_.keyframe_insert('hide_render', frame=F(4.3))
+    city.append(o_)
+# blowing dust over the far city: big soft sand-coloured cards, fading in from 130
+for i, (dx, dy, dw, dh) in enumerate(((-150, 240, 260, 60), (150, 260, 260, 60), (0, 420, 600, 90), (-260, 360, 200, 70), (260, 380, 200, 70))):
+    bpy.ops.mesh.primitive_plane_add(size=1); dc = bpy.context.active_object; dc.name = 'dust%d' % i
+    dc.location = frame_at(dx, dy)[0] + Vector((0, 0, dh * 0.3)); dc.scale = (dw, dh, 1); dc.rotation_euler = (math.radians(70), 0, 0)
+    dm, dnt, dout = K.node_mat('dust%d' % i); dtc = dnt.nodes.new('ShaderNodeTexCoord'); dn = dnt.nodes.new('ShaderNodeTexNoise'); dn.noise_dimensions = '4D'
+    dn.inputs['Scale'].default_value = 2.5; dn.inputs['Detail'].default_value = 6; K.keyv(dn.inputs['W'], [(F(4.3), i * 2.0), (F(6.2), i * 2.0 + 0.8)])
+    dmp = dnt.nodes.new('ShaderNodeMapping'); dmp.inputs['Scale'].default_value = (1.0, 0.35, 1.0); K.keyv(dmp.inputs['Location'], [(F(4.3), (0, 0, 0)), (F(6.2), (0.25, 0, 0))])
+    dnt.links.new(dtc.outputs['Object'], dmp.inputs['Vector']); dnt.links.new(dmp.outputs[0], dn.inputs['Vector'])
+    dg = dnt.nodes.new('ShaderNodeTexGradient'); dg.gradient_type = 'SPHERICAL'; dgm = dnt.nodes.new('ShaderNodeMapping'); dgm.inputs['Scale'].default_value = (2.0, 2.0, 2.0)
+    dnt.links.new(dtc.outputs['Object'], dgm.inputs['Vector']); dnt.links.new(dgm.outputs[0], dg.inputs['Vector'])
+    da = dnt.nodes.new('ShaderNodeMapRange'); da.inputs['From Min'].default_value = 0.4; da.inputs['From Max'].default_value = 0.75; dnt.links.new(dn.outputs['Fac'], da.inputs['Value'])
+    dv = dnt.nodes.new('ShaderNodeValue'); dv.outputs[0].default_value = 0.0; dv.outputs[0].keyframe_insert('default_value', frame=F(4.3))
+    dv.outputs[0].default_value = float(os.environ.get('DUST', '0.6')); dv.outputs[0].keyframe_insert('default_value', frame=F(4.9))
+    dv.outputs[0].default_value = 0.0; dv.outputs[0].keyframe_insert('default_value', frame=F(6.1))
+    d1 = dnt.nodes.new('ShaderNodeMath'); d1.operation = 'MULTIPLY'; dnt.links.new(da.outputs[0], d1.inputs[0]); dnt.links.new(dg.outputs['Fac'], d1.inputs[1])
+    d2 = dnt.nodes.new('ShaderNodeMath'); d2.operation = 'MULTIPLY'; dnt.links.new(d1.outputs[0], d2.inputs[0]); dnt.links.new(dv.outputs[0], d2.inputs[1])
+    de = dnt.nodes.new('ShaderNodeEmission'); de.inputs['Color'].default_value = (0.75, 0.48, 0.26, 1); de.inputs['Strength'].default_value = 0.8
+    dtr = dnt.nodes.new('ShaderNodeBsdfTransparent'); dmx_ = dnt.nodes.new('ShaderNodeMixShader')
+    dnt.links.new(d2.outputs[0], dmx_.inputs[0]); dnt.links.new(dtr.outputs[0], dmx_.inputs[1]); dnt.links.new(de.outputs[0], dmx_.inputs[2]); dnt.links.new(dmx_.outputs[0], dout.inputs[0])
+    dc.data.materials.append(dm); dc.visible_shadow = False; dc.visible_diffuse = False; dc.visible_glossy = False; dc.pass_index = 1
 # (d) street clutter is buried: hide the small bright bits once the camera is high
 for o in sc.objects:
     if o.name in ('litter', 'paint', 'grate', 'props', 'taxis', 'carglass', 'tyres', 'tail', 'head', 'lamps') or o.name.startswith('Circle') or o in _crowd_objs:
