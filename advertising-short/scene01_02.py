@@ -123,6 +123,7 @@ def screen(c, ax_, up_, w, h, tall=None):
     # frame behind + edge
     n = up_.cross(ax_).normalized()
     frames_.box(c + n * 0.4 - up_ * 0.1, ax_, n, up_, w / 2 + 0.25, 0.3, h + 0.2)
+ROOFS = []
 for side in (-1, 1):
     y = CAMY + 4.0 + random.uniform(0, 6)
     while y < 150:
@@ -150,6 +151,7 @@ for side in (-1, 1):
         for lz in range(9, int(h), 9):
             props2.box(frame_at(fx - side * 0.5, cy)[0] + up * lz, ay, ax, up, wy / 2 - 0.2, 0.7, 0.35)
         rt = frame_at(fx + side * 8, cy)[0] + up * h
+        ROOFS.append((frame_at(fx + side * 12, cy)[0] + up * h, ay, ax, up, wy / 2 - 0.3, 12.0, side))
         props2.cyl(rt, up, 1.6, 4.5, 12); props2.box(rt + ay * 5, ay, ax, up, 0.15, 0.15, random.uniform(8, 20))
         props2.box(rt - ay * 4 + ax * 3, ay, ax, up, 2.5, 2.0, 3.0)
         # ticker band: long thin screen along the facade
@@ -522,7 +524,7 @@ _gsb = _gt.nodes.new('ShaderNodeBsdfPrincipled'); _gsb.inputs['Roughness'].defau
 _gt.links.new(_gr.outputs[0], _gsb.inputs['Base Color'])
 _gbp = _gt.nodes.new('ShaderNodeBump'); _gbp.inputs['Strength'].default_value = 0.5; _gt.links.new(_gwf.outputs[0], _gbp.inputs['Height']); _gt.links.new(_gbp.outputs['Normal'], _gsb.inputs['Normal'])
 _gmx = _gt.nodes.new('ShaderNodeMixShader'); _gt.links.new(_gsrc, _gmx.inputs[1]); _gt.links.new(_gsb.outputs[0], _gmx.inputs[2]); _gt.links.new(_gmx.outputs[0], _go.inputs['Surface'])
-_gf = _gmx.inputs[0]; _gf.default_value = 0.0; _gf.keyframe_insert('default_value', frame=F(T_SINK0)); _gf.default_value = 1.0; _gf.keyframe_insert('default_value', frame=F(5.3))
+_gf = _gmx.inputs[0]; _gf.default_value = 0.0; _gf.keyframe_insert('default_value', frame=F(T_SINK0)); _gf.default_value = 1.0; _gf.keyframe_insert('default_value', frame=F(4.95))
 # (b) ledges / roof tanks / awnings catch the dawn light from 130 on
 _lb2 = [n for n in bpy.data.materials['ledges'].node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0].inputs['Base Color']
 _lb2.keyframe_insert('default_value', frame=F(4.3)); _lb2.default_value = (0.10, 0.085, 0.07, 1); _lb2.keyframe_insert('default_value', frame=F(4.9))
@@ -567,6 +569,35 @@ for i, (dx, dy, dw, dh) in enumerate(((-150, 240, 260, 60), (150, 260, 260, 60),
     dtr = dnt.nodes.new('ShaderNodeBsdfTransparent'); dmx_ = dnt.nodes.new('ShaderNodeMixShader')
     dnt.links.new(d2.outputs[0], dmx_.inputs[0]); dnt.links.new(dtr.outputs[0], dmx_.inputs[1]); dnt.links.new(de.outputs[0], dmx_.inputs[2]); dnt.links.new(dmx_.outputs[0], dout.inputs[0])
     dc.data.materials.append(dm); dc.visible_shadow = False; dc.visible_diffuse = False; dc.visible_glossy = False; dc.pass_index = 1
+# (f) roof gear on the canyon towers (parapets, vents, tanks, a dead rooftop billboard), shown from 130 on only
+rg = MB(); rads = MB(); _rr = random.Random(9)
+for c0, ay_, ax_, up_, hw_, hd_, side_ in ROOFS:
+    for sgn in (-1, 1):
+        rg.box(c0 + ay_ * (sgn * hw_), ay_, ax_, up_, 0.25, hd_, 1.1); rg.box(c0 + ax_ * (sgn * hd_), ay_, ax_, up_, hw_, 0.25, 1.1)
+    for k_ in range(_rr.randint(3, 6)):
+        p_ = c0 + ay_ * _rr.uniform(-hw_ * 0.7, hw_ * 0.7) + ax_ * _rr.uniform(-hd_ * 0.7, hd_ * 0.7)
+        rg.box(p_, ay_, ax_, up_, _rr.uniform(0.6, 1.6), _rr.uniform(0.6, 1.6), _rr.uniform(0.8, 2.2))
+    if _rr.random() < 0.7:
+        p_ = c0 + ay_ * _rr.uniform(-hw_ * 0.5, hw_ * 0.5) + ax_ * _rr.uniform(-hd_ * 0.5, hd_ * 0.5)
+        rg.cyl(p_ + up_ * 3.5, up_, _rr.uniform(1.8, 2.6), 4.0, 12); rg.cyl(p_ + up_ * 7.5, up_, 0.5, 1.8, 6)
+        for a_ in range(4):
+            d_ = Vector((math.cos(a_ * 1.57), math.sin(a_ * 1.57), 0)) * 1.6; rg.box(p_ + d_, ay_, ax_, up_, 0.08, 0.08, 3.6)
+    if _rr.random() < 0.6:   # billboard on a frame, facing the street
+        w_, h_ = _rr.uniform(7, 11), _rr.uniform(3.5, 5.0); p_ = c0 - ax_ * 0 + Vector((-side_ * (hd_ - 2.0), 0, 0)) + up_ * 1.5
+        fa_ = Vector((0, 1, 0)) if side_ < 0 else Vector((0, -1, 0)); uv = tile(_rr.randrange(16), 4, 4)
+        rads.quad(p_ - fa_ * (w_ / 2), p_ + fa_ * (w_ / 2), p_ + fa_ * (w_ / 2) + up_ * h_, p_ - fa_ * (w_ / 2) + up_ * h_, uv)
+        for sgn in (-1, 1): rg.box(p_ + fa_ * (sgn * w_ * 0.4) - up_ * 1.5, ay_, ax_, up_, 0.12, 0.12, 1.6)
+rg.obj('roofgear', bpy.data.materials['ledges']); rads.obj('roofads', bpy.data.materials['scrw'])
+for o_ in (bpy.data.objects['roofgear'], bpy.data.objects['roofads']):
+    o_.hide_render = True; o_.keyframe_insert('hide_render', frame=F(4.3) - 1); o_.hide_render = False; o_.keyframe_insert('hide_render', frame=F(4.3)); city.append(o_)
+# (g) far windows fade with distance from 130 on (tiny lit windows shimmer in motion)
+_wnt = m_walls.node_tree; _we = [n for n in _wnt.nodes if n.type == 'EMISSION' and n.inputs['Strength'].links][0]
+_wsrc = _we.inputs['Strength'].links[0].from_socket
+_lp = _wnt.nodes.new('ShaderNodeLightPath'); _fr = _wnt.nodes.new('ShaderNodeMapRange'); _fr.inputs['From Min'].default_value = 110.0; _fr.inputs['From Max'].default_value = 300.0
+_fr.inputs['To Min'].default_value = 1.0; _fr.inputs['To Max'].default_value = 0.0; _wnt.links.new(_lp.outputs['Ray Length'], _fr.inputs['Value'])
+_fk = _wnt.nodes.new('ShaderNodeMix'); _fk.data_type = 'FLOAT'; _fk.inputs[2].default_value = 1.0; _wnt.links.new(_fr.outputs[0], _fk.inputs[3])
+_fkf = _fk.inputs['Factor']; _fkf.default_value = 0.0; _fkf.keyframe_insert('default_value', frame=F(4.3) - 1); _fkf.default_value = 1.0; _fkf.keyframe_insert('default_value', frame=F(4.3) + 3)
+_fm = _wnt.nodes.new('ShaderNodeMath'); _fm.operation = 'MULTIPLY'; _wnt.links.new(_wsrc, _fm.inputs[0]); _wnt.links.new(_fk.outputs[0], _fm.inputs[1]); _wnt.links.new(_fm.outputs[0], _we.inputs['Strength'])
 # (d) street clutter is buried: hide the small bright bits once the camera is high
 for o in sc.objects:
     if o.name in ('litter', 'paint', 'grate', 'props', 'taxis', 'carglass', 'tyres', 'tail', 'head', 'lamps') or o.name.startswith('Circle') or o in _crowd_objs:
