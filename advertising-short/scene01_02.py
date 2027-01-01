@@ -18,6 +18,7 @@ random.seed(11)
 P = A.Planet(float(os.environ.get('PR', '3000')))
 hz = P.hz
 HERE = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault('OUT', os.path.join(HERE, 'frames', 'v8', ''))   # v8 = grounded props + shared banded sun; older frames stay untouched
 
 # ---------------- timing of shot 2 ----------------
 T_OFF0, T_OFF1 = 3.7, 5.3      # wave of switch-off (far -> near)
@@ -28,6 +29,7 @@ T_DAWN0, T_DAWN1 = 3.9, 5.9    # relight
 gm, gcm = K.streak_grass('ground', (0.010, 0.011, 0.016), (0.030, 0.030, 0.040), sx=30, sy=0.6, sheen=0.0, SPEC=0.6, rough=0.2,
 )
 P.obj.data.materials.append(gm)
+P.true_surface()
 # wet puddles vs dry asphalt: reflections in patches, dry parts catch the long backlit shadows
 _nt = gm.node_tree; _b = [n for n in _nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
 _tc = _nt.nodes.new('ShaderNodeTexCoord'); _pn = _nt.nodes.new('ShaderNodeTexNoise'); _pn.inputs['Scale'].default_value = 0.22
@@ -357,7 +359,8 @@ paint.obj('paint', pm_)
 litter = MB(); _lr = random.Random(77)
 for i in range(70):
     lx, ly = _lr.uniform(-SW + 1, SW - 1), CAMY + 2.5 + _lr.random() ** 1.8 * 28
-    b0 = frame_at(lx, ly)[0] + Vector((0, 0, 0.006 + i * 0.0001)); a_ = _lr.uniform(0, 3.14)
+    if (lx - 0.6) ** 2 + (ly - CAMY - 7) ** 2 < 2.0: lx += 2.5
+    b0 = frame_at(lx, ly)[0] + Vector((0, 0, 0.003 + i * 0.00005)); a_ = _lr.uniform(0, 3.14)
     w_, h_ = (_lr.uniform(0.1, 0.25), _lr.uniform(0.07, 0.33)) if i > 5 else (0.3, 0.42)
     u_ = Vector((math.cos(a_), math.sin(a_), 0)); v_ = Vector((-u_.y, u_.x, 0))
     t_ = tile(_lr.randrange(16), 4, 4)
@@ -449,7 +452,7 @@ city.append(man)
 
 # ---------------- the coin-sun (worn gold, rising behind the skyline) ----------------
 CR = float(os.environ.get('CR', '300')); CY = 700.0
-coin, cem, txts, age = A.coin_sun(Vector((0, CY, 0)), CR, worn=0.45)
+coin, cem, txts, age = A.coin_sun(Vector((0, CY, 0)), CR, worn=0.08, strength=1.0)
 CZ0, CZ1, CZ2 = float(os.environ.get('CZ0', '-200')), float(os.environ.get('CZ1', '70')), float(os.environ.get('CZ2', '5'))
 for t, z in ((0.0, CZ0), (3.2, CZ1), (3.9, CZ1 + 2)):
     coin.location = (0, CY, z); coin.keyframe_insert('location', frame=F(t))
