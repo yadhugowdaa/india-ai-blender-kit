@@ -1,8 +1,8 @@
 scene01_02.py 1 129
 scene10b.py 1601 1701
 news\news1000.py 1000 1079
-egypt\scene03_05.py 251 640
+egypt\scene03_05.py 251 599
 loom\loom_q.py 751 830
 street\street_q.py 868 959
-palmer\palmer_q.py 1105 1500
 scene01_02.py 130 186
+palmer\palmer_q.py 1105 1300
