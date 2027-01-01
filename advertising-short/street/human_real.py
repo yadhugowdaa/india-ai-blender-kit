@@ -88,6 +88,10 @@ def _pose(ao, pose, phase, rnd=None, stride=1.0):
     if pose == 'reach':
         for s, sd in (('L', 1), ('R', -1)):
             arm[s] = (V(0.12 * sd, -0.9, -0.5), V(0.02 * sd, -1.0, -0.1))
+    if pose == 'hang':   # up a ladder hanging a sign: left hand up on the bracket, right hand forward on the chain
+        arm['L'] = (V(0.06, -0.45, 0.89), V(0.02, -0.55, 0.83))
+        arm['R'] = (V(-0.3, -0.92, 0.25), V(-0.25, -0.93, 0.27))
+        _aim(ao, 'neck', V(0, -0.1, 1.0)); _aim(ao, 'head', V(-0.15, -0.25, 0.95))
     if pose == 'lookup':
         _aim(ao, 'neck', V(0, 0.12, 1.0)); _aim(ao, 'head', V(0, 0.45, 0.9))
     if pose == 'read':

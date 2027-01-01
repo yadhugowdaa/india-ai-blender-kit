@@ -45,35 +45,42 @@ def plaster(name, col):
     return m
 
 def cobbles():
-    m, nt, b = _m('cobbles', (0.16, 0.13, 0.11), 0.35, spec=0.5)
+    m, nt, b = _m('cobbles', (0.16, 0.13, 0.11), 0.6, spec=0.4)
     tc = nt.nodes.new('ShaderNodeTexCoord')
-    vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs['Scale'].default_value = 10.0
-    nt.links.new(tc.outputs['Object'], vo.inputs['Vector'])
-    vc = nt.nodes.new('ShaderNodeTexVoronoi'); vc.inputs['Scale'].default_value = 10.0; nt.links.new(tc.outputs['Object'], vc.inputs['Vector'])
-    ed = nt.nodes.new('ShaderNodeMapRange'); ed.interpolation_type = 'SMOOTHERSTEP'; ed.inputs['From Max'].default_value = 0.2; nt.links.new(vo.outputs['Distance'], ed.inputs['Value'])
-    cr = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(vc.outputs['Color'], cr.inputs[0])
-    cr.color_ramp.elements[0].color = (0.10, 0.08, 0.07, 1); cr.color_ramp.elements[1].color = (0.30, 0.25, 0.2, 1)
-    mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1.0
-    nt.links.new(cr.outputs[0], mul.inputs[6]); nt.links.new(ed.outputs[0], mul.inputs[7])
-    nt.links.new(mul.outputs[2], b.inputs['Base Color'])
-    # wet in the gaps -> catches the sun and the windows
-    rg = nt.nodes.new('ShaderNodeMapRange'); rg.inputs['To Min'].default_value = 0.5; rg.inputs['To Max'].default_value = 0.85
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0, 1.0, 1.0); mp.inputs['Rotation'].default_value = (0, 0, 0)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    wn = nt.nodes.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value = 3.0; nt.links.new(tc.outputs['Object'], wn.inputs['Vector'])
+    wmx = nt.nodes.new('ShaderNodeMix'); wmx.data_type = 'VECTOR'; wmx.inputs[0].default_value = 0.03
+    nt.links.new(mp.outputs[0], wmx.inputs[4]); nt.links.new(wn.outputs['Color'], wmx.inputs[5])
+    br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1.0
+    br.inputs['Brick Width'].default_value = 0.15; br.inputs['Row Height'].default_value = 0.12
+    br.inputs['Mortar Size'].default_value = 0.014; br.inputs['Mortar Smooth'].default_value = 0.9; br.offset = 0.5
+    br.inputs['Color1'].default_value = (0.22, 0.18, 0.14, 1); br.inputs['Color2'].default_value = (0.09, 0.085, 0.08, 1); br.inputs['Mortar'].default_value = (0.04, 0.035, 0.03, 1)
+    br.inputs['Bias'].default_value = 0.0
+    nt.links.new(wmx.outputs[1], br.inputs['Vector'])
+    ed = nt.nodes.new('ShaderNodeMapRange'); ed.inputs['From Min'].default_value = 1.0; ed.inputs['From Max'].default_value = 0.0
+    nt.links.new(br.outputs['Fac'], ed.inputs['Value'])
+    mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 0.35
+    gn = nt.nodes.new('ShaderNodeTexNoise'); gn.inputs['Scale'].default_value = 40.0; nt.links.new(tc.outputs['Object'], gn.inputs['Vector'])
+    nt.links.new(br.outputs['Color'], mul.inputs[6]); nt.links.new(gn.outputs['Color'], mul.inputs[7])
+    rg = nt.nodes.new('ShaderNodeMapRange'); rg.inputs['To Min'].default_value = 0.35; rg.inputs['To Max'].default_value = 0.75
     nt.links.new(ed.outputs[0], rg.inputs['Value'])
-    # rain puddles: mirror-flat dark patches that catch the dawn sky and the shop windows
     pn = nt.nodes.new('ShaderNodeTexNoise'); pn.inputs['Scale'].default_value = 0.45; pn.inputs['Detail'].default_value = 3
     nt.links.new(tc.outputs['Object'], pn.inputs['Vector'])
     pm = nt.nodes.new('ShaderNodeMapRange'); pm.inputs['From Min'].default_value = 0.55; pm.inputs['From Max'].default_value = 0.64
     nt.links.new(pn.outputs['Fac'], pm.inputs['Value'])
     rmix = nt.nodes.new('ShaderNodeMix'); rmix.data_type = 'FLOAT'; nt.links.new(pm.outputs[0], rmix.inputs[0])
-    nt.links.new(rg.outputs[0], rmix.inputs[2]); rmix.inputs[3].default_value = 0.03
+    nt.links.new(rg.outputs[0], rmix.inputs[2]); rmix.inputs[3].default_value = 0.05
     nt.links.new(rmix.outputs[0], b.inputs['Roughness'])
-    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.3; bp.inputs['Distance'].default_value = 0.01
-    nt.links.new(ed.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
-    bs = nt.nodes.new('ShaderNodeMath'); bs.operation = 'SUBTRACT'; bs.inputs[0].default_value = 0.8; nt.links.new(pm.outputs[0], bs.inputs[1])
-    bsm = nt.nodes.new('ShaderNodeMath'); bsm.operation = 'MAXIMUM'; bsm.inputs[1].default_value = 0.0; nt.links.new(bs.outputs[0], bsm.inputs[0])
+    dk = nt.nodes.new('ShaderNodeMix'); dk.data_type = 'RGBA'; dk.blend_type = 'MULTIPLY'; nt.links.new(pm.outputs[0], dk.inputs[0])
+    nt.links.new(mul.outputs[2], dk.inputs[6]); dk.inputs[7].default_value = (0.55, 0.55, 0.6, 1); nt.links.new(dk.outputs[2], b.inputs['Base Color'])
+    # rounded tops: brick Fac (mortar) softened, flattened where the puddles lie
+    sm = nt.nodes.new('ShaderNodeMath'); sm.operation = 'POWER'; sm.inputs[1].default_value = 0.35; nt.links.new(ed.outputs[0], sm.inputs[0])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Distance'].default_value = 0.01
+    nt.links.new(sm.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    bs = nt.nodes.new('ShaderNodeMath'); bs.operation = 'SUBTRACT'; bs.inputs[0].default_value = 0.5; nt.links.new(pm.outputs[0], bs.inputs[1])
+    bsm = nt.nodes.new('ShaderNodeMath'); bsm.operation = 'MAXIMUM'; bsm.inputs[1].default_value = 0.05; nt.links.new(bs.outputs[0], bsm.inputs[0])
     nt.links.new(bsm.outputs[0], bp.inputs['Strength'])
-    dk = nt.nodes.new('ShaderNodeMix'); dk.data_type = 'RGBA'; nt.links.new(pm.outputs[0], dk.inputs[0])
-    nt.links.new(mul.outputs[2], dk.inputs[6]); dk.inputs[7].default_value = (0.07, 0.06, 0.05, 1); nt.links.new(dk.outputs[2], b.inputs['Base Color'])
     return m
 
 def _ext(name, pts, depth, mat):
@@ -181,6 +188,26 @@ def _wrap(o, sc_):
     mw = o.matrix_world.copy(); o.parent = e; o.matrix_parent_inverse = e.matrix_world.inverted(); o.matrix_world = mw
     return e
 
+def paint_pot(nm, paint, iron, wood, brush=False):
+    # battered tin pot: body, rolled rim, wire bail handle, paint surface inside, drips down the side, a brush
+    root = bpy.data.objects.new(nm, None); bpy.context.scene.collection.objects.link(root)
+    tin, _, _ = _m(nm + '_tin', (0.22, 0.2, 0.18), 0.45, metal=0.8)
+    def add(o):
+        o.parent = root; return o
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.085, depth=0.16, vertices=28, location=(0, 0, 0.08)); add(bpy.context.active_object).data.materials.append(tin)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.085, minor_radius=0.007, location=(0, 0, 0.16)); add(bpy.context.active_object).data.materials.append(tin)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.079, depth=0.004, vertices=28, location=(0, 0, 0.145)); add(bpy.context.active_object).data.materials.append(paint)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.085, minor_radius=0.0025, major_segments=32, location=(0, 0, 0.16), rotation=(math.pi / 2, 0, 0.4))
+    hd = add(bpy.context.active_object); hd.data.materials.append(iron); hd.scale = (1, 1.35, 1)
+    for k in range(4):   # drips over the rim
+        a = 0.7 + k * 1.4; ln = 0.03 + 0.02 * (k % 2)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.008, location=(math.cos(a) * 0.087, math.sin(a) * 0.087, 0.16 - ln / 2), segments=8, ring_count=6)
+        dp = add(bpy.context.active_object); dp.scale = (1, 1, ln / 0.016); dp.data.materials.append(paint)
+    if brush:
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.009, depth=0.26, vertices=10, location=(0.02, 0, 0.24), rotation=(0, 0.35, 0)); add(bpy.context.active_object).data.materials.append(wood)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.02, 0, 0.12), rotation=(0, 0.35, 0)); bz = add(bpy.context.active_object); bz.scale = (0.035, 0.012, 0.05); bz.data.materials.append(paint)
+    return root
+
 def build_street(P, sc, y0=4.0, n=18, seed=71):
     rnd = random.Random(seed)
     cols = [(0.42, 0.30, 0.22), (0.36, 0.22, 0.16), (0.48, 0.40, 0.30), (0.30, 0.24, 0.20), (0.44, 0.34, 0.24)]
@@ -267,15 +294,17 @@ def build_street(P, sc, y0=4.0, n=18, seed=71):
         kp = bpy.data.objects.new('keeper', kv[i % len(kv)].data); sc.collection.objects.link(kp); kp.scale = kv[i % len(kv)].scale
         kp.parent = root; kp.location = (-sd * 0.45, w * 0.33 - 0.55, 0); kp.rotation_euler = (0, 0, math.radians(-90 * sd + 25 * sd))
         if i in HERO_SHOPS:   # the owner up an A-frame step-ladder, hanging his own sign
-            _sx = -sd * (1.15 if i else 0.95); _sy = -w * 0.45 - (0.42 if i else 0.32); top = 1.55 if i else HERO_LADDER
+            _sx = -sd * (1.15 if i else 0.5); _sy = -w * 0.45 + (-0.42 if i else 0.42); top = 1.55 if i else HERO_LADDER
             for xx in (-0.24, 0.24):
                 rod((_sx + xx, _sy - 0.42, 0), (_sx + xx * 0.7, _sy, top), 0.025, wood, root)
                 rod((_sx + xx, _sy + 0.38, 0), (_sx + xx * 0.7, _sy, top), 0.025, wood, root)
-            for k in range(1, 5):
-                f = k / 5.0; zz = top * f; yy = _sy - 0.42 * (1 - f)
+            if not i:
+                box('laddertop', (0.5, 0.36, 0.05), (_sx, _sy, top), wood).parent = root
+            for k in range(1, 6 if not i else 5):
+                f = k / (6.0 if not i else 5.0); zz = top * f; yy = _sy - 0.42 * (1 - f)
                 rod((_sx - 0.24 + 0.072 * f, yy, zz), (_sx + 0.24 - 0.072 * f, yy, zz), 0.02, wood, root)
-            hk = HR.make_real('hanger%d' % i, 'shop', 'reach', h=PH, seed=90 + i)
-            hk.parent = root; hk.location = (_sx, _sy - 0.1, top * 0.82); hk.rotation_euler = (0, 0, math.radians((180 + 35 * sd) if i else (-28 * sd)))
+            hk = HR.make_real('hanger%d' % i, 'shop', 'reach' if i else 'hang', h=PH, seed=90 + i)
+            hk.parent = root; hk.location = (_sx, _sy - (0.1 if i else 0.0), top * 0.82 if i else top + 0.03); hk.rotation_euler = (0, 0, math.radians((180 + 35 * sd) if i else (-25 * sd)))
             if i == 0:   # warm lantern hung on the ladder + soft bounce so the owner, his hands and the sign read on a phone
                 lm, _, _ = _m('lanternglass', (1.0, 0.7, 0.35), 0.2, emit=(1.0, 0.62, 0.28), es=4.0)
                 bpy.ops.mesh.primitive_cube_add(size=1); ln = bpy.context.active_object; ln.name = 'lantern'; ln.scale = (0.14, 0.14, 0.2)
@@ -286,6 +315,8 @@ def build_street(P, sc, y0=4.0, n=18, seed=71):
                 bb = bpy.data.lights.new('bounce', 'AREA'); bb.energy = float(os.environ.get('BOUNCE', '45')); bb.size = 2.5; bb.color = (1.0, 0.78, 0.55)
                 bo_ = bpy.data.objects.new('bounce_l', bb); sc.collection.objects.link(bo_); bo_.parent = root
                 bo_.location = (-sd * 2.2, _sy - 3.5, 1.6); bo_.rotation_euler = (math.radians(80), 0, math.radians(-35 * sd))
+                for L_, e_ in ((ll, ll.energy), (bb, bb.energy)):
+                    L_.keyframe_insert('energy', frame=985); L_.energy = 0.0; L_.keyframe_insert('energy', frame=996); L_.energy = e_
         shops.append((root, y))
         # sign swings out one after another (global frames)
         t_up = 903 + i * 4 + rnd.randint(0, 2)
@@ -306,11 +337,11 @@ def build_street(P, sc, y0=4.0, n=18, seed=71):
         o.rotation_euler = (q @ Euler((0, 0, rot)).to_quaternion()).to_euler(); shops.append((_wrap(o, sc), y)); return o
     cream, _, _ = _m('signboard', (0.75, 0.66, 0.5), 0.6)
     straw, _, _ = _m('straw', (0.2, 0.14, 0.05), 0.95, sheen=0.2)
-    pcols = [_m('paintpot%d' % k, c, 0.35)[0] for k, c in enumerate(((0.5, 0.04, 0.02), (0.02, 0.18, 0.08), (0.75, 0.5, 0.12), (0.02, 0.02, 0.02)))]
+    pcols = [_m('paintpot%d' % k, c, 0.3)[0] for k, c in enumerate(((0.28, 0.05, 0.03), (0.05, 0.12, 0.07), (0.45, 0.3, 0.08), (0.03, 0.03, 0.03)))]
     YD = y0 - 2.2
     for dx in (-0.55, 0.55):   # trestles
         for dy in (-0.25, 0.25):
-            prop('trestle', (0.05, 0.05, 0.75), 1.55 + dx, YD + dy, 0.37, wood)
+            prop('trestle', (0.04, 0.04, 0.55), 1.35 + dx * 0.65, YD + 0.5 + dy, 0.27, wood)
     bm_, bnt_, bb_ = _m('board_boot', (0.8, 0.7, 0.5), 0.55)
     bim = bnt_.nodes.new('ShaderNodeTexImage'); bim.image = bpy.data.images.load(os.path.join(SIGN_DIR, 'board_boot.png'))
     bnt_.links.new(bim.outputs['Color'], bb_.inputs['Base Color'])
@@ -319,10 +350,12 @@ def build_street(P, sc, y0=4.0, n=18, seed=71):
     for k_, c_ in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): buv.data[k_].uv = c_
     bo = bpy.data.objects.new('board', bme); sc.collection.objects.link(bo); bme.materials.append(bm_)
     so_ = bo.modifiers.new('so', 'SOLIDIFY'); so_.thickness = 0.04
-    qb = Vector((0, 0, 1)).rotation_difference(P.up(1.55, YD)); bo.location = P.on(1.55, YD + 0.1, 0.62)
-    bo.rotation_euler = (qb @ Euler((math.radians(-14), 0, math.radians(-12))).to_quaternion()).to_euler(); shops.append((_wrap(bo, sc), YD))
-    for k, (px, py) in enumerate(((0.75, YD - 0.6), (0.6, YD - 0.2), (2.35, YD + 0.6), (0.95, YD + 0.5))):
-        prop('pot', (0.18, 0.18, 0.2), px, py, 0.1, pcols[k], kind='cyl')
+    qb = Vector((0, 0, 1)).rotation_difference(P.up(1.35, YD)); bo.location = P.on(1.35, YD + 0.5, 0.5); bo.scale = (0.72, 0.72, 0.72)
+    bo.rotation_euler = (qb @ Euler((math.radians(-14), 0, math.radians(-28))).to_quaternion()).to_euler(); shops.append((_wrap(bo, sc), YD))
+    for k, (px, py) in enumerate(((0.15, YD - 0.9), (0.45, YD - 0.55), (2.35, YD + 0.6), (1.4, YD - 0.8))):
+        pp = paint_pot('pot%d' % k, pcols[k], iron, wood, brush=(k % 2 == 0))
+        q = Vector((0, 0, 1)).rotation_difference(P.up(px, py)); pp.location = P.on(px, py, 0.0)
+        pp.rotation_euler = (q @ Euler((0, 0, k * 1.3)).to_quaternion()).to_euler(); shops.append((_wrap(pp, sc), py))
     prop('crate', (0.55, 0.55, 0.5), 2.2, YD + 1.3, 0.25, wood, rot=0.3)
     prop('crate2', (0.45, 0.45, 0.4), 2.25, YD + 1.35, 0.7, wood, rot=-0.2)
     for nm_, sz_, sx_, sy_ in (('straw', (0.55, 0.42, 0.09), -1.9, YD + 0.6), ('straw2', (0.4, 0.3, 0.07), 2.3, YD - 0.6)):
@@ -331,6 +364,25 @@ def build_street(P, sc, y0=4.0, n=18, seed=71):
         so.data.materials.append(straw); so.location = P.on(sx_, sy_, 0.02); shops.append((_wrap(so, sc), sy_))
     prop('crateL', (0.6, 0.5, 0.5), -2.1, YD + 1.6, 0.25, wood, rot=-0.15)
     prop('hammer', (0.28, 0.03, 0.03), 1.2, YD + 0.1, 0.8, iron, rot=0.7)
+    # a few birds crossing the dawn sky above the rooftops
+    bird_m, _, _ = _m('bird', (0.01, 0.01, 0.01), 0.8)
+    rb = random.Random(33)
+    for j in range(9):
+        bme = bpy.data.meshes.new('bird'); bme.from_pydata([(0, 0.05, 0), (-0.32, -0.02, 0.06), (0, -0.05, 0), (0.32, -0.02, 0.06), (0, 0.16, 0.0)], [], [(0, 1, 2), (0, 2, 3), (0, 4, 2)]); bme.update()
+        bo2 = bpy.data.objects.new('bird', bme); sc.collection.objects.link(bo2); bme.materials.append(bird_m); bme.transform(Matrix.Scale(1.8, 4))
+        x0 = rb.uniform(-9, 3); z0 = rb.uniform(7, 11); yb = rb.uniform(10, 20); sp_ = rb.uniform(0.05, 0.09)
+        for f in range(868, 1000, 3):
+            bo2.location = (x0 + (f - 868) * sp_, yb, z0 + 0.6 * math.sin(f * 0.05 + j)); bo2.rotation_euler = (0, 0, math.radians(-90))
+            bo2.scale = (1, 1, 1 if (f // 3 + j) % 2 else -0.6)
+            bo2.keyframe_insert('location', frame=f); bo2.keyframe_insert('rotation_euler', frame=f); bo2.keyframe_insert('scale', frame=f)
+        bo2.hide_render = False; bo2.keyframe_insert('hide_render', frame=994); bo2.hide_render = True; bo2.keyframe_insert('hide_render', frame=995)
+    # straw scattered on the cobbles
+    for j in range(14):
+        sx_, sy_ = rb.uniform(-2.2, 2.2), rb.uniform(y0 - 3.5, y0 + 6)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.004, depth=rb.uniform(0.12, 0.3), vertices=5); sw_ = bpy.context.active_object
+        sw_.data.materials.append(straw); q = Vector((0, 0, 1)).rotation_difference(P.up(sx_, sy_))
+        sw_.location = P.on(sx_, sy_, 0.006); sw_.rotation_euler = (q @ Euler((math.pi / 2, 0, rb.uniform(0, 6.28))).to_quaternion()).to_euler()
+        shops.append((_wrap(sw_, sc), sy_))
     # passers-by
     for j in range(10):
         if j < 6:

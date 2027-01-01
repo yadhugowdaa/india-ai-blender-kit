@@ -4,5 +4,6 @@ news\news1000.py 1000 1079
 egypt\scene03_05.py 251 599
 loom\loom_q.py 751 830
 street\street_q.py 868 959
+street\street_page_q.py 1000 1035
 scene01_02.py 130 186
-palmer\palmer_q.py 1105 1500
+palmer\palmer_q.py 1105 1300
