@@ -298,6 +298,19 @@ for f in range(FA_ - 1, FB_ + 2):
     if f > 1498: fd = lerp(fd, (W(tx, ty, 0.0) - cam.location).length, sm((f - 1498) / 30.0))
     cam_d.dof.focus_distance = max(2.0, min(60.0, fd))
     cam_d.dof.keyframe_insert('focus_distance', frame=f)
+# top-down roll fix (v2): past ~1535 image-up follows the street (+y) instead of world Z, so the camera never
+# rolls 180 deg when it passes straight down and lands like scene 10b's 1601 camera (street running up the frame)
+def _camfix():
+    from mathutils import Matrix
+    prev = None
+    for f in range(max(FA_, 1500), FB_ + 2):
+        sc.frame_set(f); R = cam.matrix_world.to_3x3(); d = -R.col[2].normalized()
+        s = sm((f - 1535) / 15.0)
+        hint = (Vector((0, 0, 1)) * (1 - s) + Vector((0, 1, 0)) * s).normalized()
+        u = (hint - d * hint.dot(d)).normalized(); z = -d; x = u.cross(z).normalized()
+        M = Matrix((x, u, z)).transposed(); e = M.to_euler('XYZ', prev) if prev else M.to_euler('XYZ')
+        cam.rotation_euler = e; cam.keyframe_insert('rotation_euler', frame=f); prev = e
+_camfix()
 for f, fs in ((1105, 2.8), (1498, 2.8), (1540, 8.0)):
     cam_d.dof.aperture_fstop = fs; cam_d.dof.keyframe_insert('aperture_fstop', frame=f)
 sc.render.use_motion_blur = True
