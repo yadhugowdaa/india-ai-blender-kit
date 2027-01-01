@@ -144,7 +144,7 @@ def cloud_deck(z, size, sun_loc, dark=(0.03, 0.035, 0.07), lit=(1.0, 0.55, 0.28)
     return p, cm
 
 # ---------------- coin-sun (the motif) ----------------
-def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25, -0.36)), ancient=None, worn=0.0):
+def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25, -0.36)), ancient=None, worn=0.0, soft=True):
     """Gold coin that IS the sun. Faces -Y (the camera side). Creamy banded flow on the face
     (fix for yesterday's 'blotchy' sun), minted rim rings, stamped serif text in relief.
     ancient: keyable face swap is done by hiding text objects and raising 'age' (0 modern -> 1 worn/ancient).
@@ -172,7 +172,7 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     nt.links.new(wsoft.outputs[0], nz2.inputs[1]); nt.links.new(nz.outputs['Fac'], nz2.inputs[2])
     mx = nt.nodes.new('ShaderNodeMixRGB'); mx.inputs[0].default_value = 0.04
     nt.links.new(nz2.outputs[0], mx.inputs[1]); nt.links.new(fine.outputs['Fac'], mx.inputs[2])
-    mcol = molten_flow(nt, tc.outputs['Object'], r * 0.5, cream=(1.0, 0.84, 0.48), rust=(0.80, 0.38, 0.09), stretch=1.6)
+    mcol = molten_flow(nt, tc.outputs['Object'], r * 0.5, cream=((1.0, 0.88, 0.62) if soft else (1.0, 0.84, 0.48)), rust=((0.93, 0.60, 0.30) if soft else (0.80, 0.38, 0.09)), stretch=1.6)
     # calm the flow behind the lettering: inner disc blends toward smooth warm gold
     calm = nt.nodes.new('ShaderNodeMapRange'); calm.interpolation_type = 'SMOOTHSTEP'
     calm.inputs['From Min'].default_value = 0.55; calm.inputs['From Max'].default_value = 0.82
@@ -256,8 +256,8 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     rnt.links.new(geo.outputs['Normal'], dl.inputs[0])
     rmp = rnt.nodes.new('ShaderNodeValToRGB'); rnt.links.new(dl.outputs['Value'], rmp.inputs[0])
     rmp.color_ramp.elements[0].position = 0.0; rmp.color_ramp.elements[0].color = (0.35, 0.10, 0.01, 1)
-    rmp.color_ramp.elements[1].position = 0.75; rmp.color_ramp.elements[1].color = (1.0, 0.92, 0.62, 1)
-    rem = rnt.nodes.new('ShaderNodeEmission'); rnt.links.new(rmp.outputs[0], rem.inputs['Color']); rem.inputs['Strength'].default_value = strength * 1.2
+    rmp.color_ramp.elements[1].position = 0.75; rmp.color_ramp.elements[1].color = ((0.95, 0.80, 0.52, 1) if soft else (1.0, 0.92, 0.62, 1))
+    rem = rnt.nodes.new('ShaderNodeEmission'); rnt.links.new(rmp.outputs[0], rem.inputs['Color']); rem.inputs['Strength'].default_value = strength * (0.7 if soft else 1.2)
     rnt.links.new(rem.outputs[0], rout.inputs[0])
     rim.data.materials.append(rm); rim2.data.materials.append(rm)
     # period-style bead ring (like old minted coins)
@@ -270,6 +270,7 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
                                                  location=(math.cos(ang) * r * 0.875, math.sin(ang) * r * 0.875, r * 0.06))
             bd = bpy.context.active_object; bd.parent = coin; bd.pass_index = 1; bd.visible_shadow = False
             bd.data.materials.append(rm)
+            if soft: bd.scale = (0.8, 0.8, 0.8)
     # soft glow halo behind the coin (in 3D, so backlit silhouettes stay black)
     cam = bpy.context.scene.camera
     hp, hmu = K.halo(Vector(loc), r * 1.15, cam.location if cam else Vector((0, -50, 5)), (1.0, 0.45, 0.12), 3.0)
