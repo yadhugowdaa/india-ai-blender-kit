@@ -49,7 +49,7 @@ class Planet:
         return Vector((x, y, self.hz(x, y))) + self.up(x, y) * lift
 
 # ---------------- coin-sun (the motif) ----------------
-def coin_sun(loc, r, strength=2.2, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25, -0.36)), ancient=None):
+def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25, -0.36)), ancient=None):
     """Gold coin that IS the sun. Faces -Y (the camera side). Creamy banded flow on the face
     (fix for yesterday's 'blotchy' sun), minted rim rings, stamped serif text in relief.
     ancient: keyable face swap is done by hiding text objects and raising 'age' (0 modern -> 1 worn/ancient).
@@ -64,18 +64,22 @@ def coin_sun(loc, r, strength=2.2, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25
     nz.inputs['Detail'].default_value = 3; nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
     K.keyv(nz.inputs['W'], [(1, 0.0), (1800, 6.0)])
     wv = nt.nodes.new('ShaderNodeTexWave'); wv.wave_type = 'RINGS'; wv.inputs['Scale'].default_value = 0.9 / r * 10
-    wv.inputs['Distortion'].default_value = 6.0; wv.inputs['Detail'].default_value = 3; wv.inputs['Detail Roughness'].default_value = 0.4
+    wv.inputs['Distortion'].default_value = 2.5; wv.inputs['Detail'].default_value = 3; wv.inputs['Detail Roughness'].default_value = 0.4
     ad = nt.nodes.new('ShaderNodeVectorMath'); ad.operation = 'ADD'
     nt.links.new(tc.outputs['Object'], ad.inputs[0]); nt.links.new(nz.outputs['Color'], ad.inputs[1])
     nt.links.new(ad.outputs[0], wv.inputs['Vector'])
     fine = nt.nodes.new('ShaderNodeTexNoise'); fine.inputs['Scale'].default_value = 60 / r * 10; fine.inputs['Detail'].default_value = 8
     nt.links.new(tc.outputs['Object'], fine.inputs['Vector'])
-    mx = nt.nodes.new('ShaderNodeMixRGB'); mx.inputs[0].default_value = 0.18
-    nt.links.new(wv.outputs['Fac'], mx.inputs[1]); nt.links.new(fine.outputs['Fac'], mx.inputs[2])
+    wsoft = nt.nodes.new('ShaderNodeMapRange'); wsoft.inputs['To Min'].default_value = 0.38; wsoft.inputs['To Max'].default_value = 0.62
+    nt.links.new(wv.outputs['Fac'], wsoft.inputs['Value'])
+    nz2 = nt.nodes.new('ShaderNodeMixRGB'); nz2.inputs[0].default_value = 0.5
+    nt.links.new(wsoft.outputs[0], nz2.inputs[1]); nt.links.new(nz.outputs['Fac'], nz2.inputs[2])
+    mx = nt.nodes.new('ShaderNodeMixRGB'); mx.inputs[0].default_value = 0.15
+    nt.links.new(nz2.outputs[0], mx.inputs[1]); nt.links.new(fine.outputs['Fac'], mx.inputs[2])
     cr = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(mx.outputs[0], cr.inputs[0])
-    cr.color_ramp.elements[0].position = 0.25; cr.color_ramp.elements[0].color = (1.0, 0.58, 0.18, 1)
-    e = cr.color_ramp.elements.new(0.55); e.color = (1.0, 0.80, 0.45, 1)
-    cr.color_ramp.elements[-1].position = 0.9; cr.color_ramp.elements[-1].color = (1.0, 0.93, 0.70, 1)
+    cr.color_ramp.elements[0].position = 0.25; cr.color_ramp.elements[0].color = (1.0, 0.42, 0.07, 1)
+    e = cr.color_ramp.elements.new(0.55); e.color = (1.0, 0.66, 0.22, 1)
+    cr.color_ramp.elements[-1].position = 0.9; cr.color_ramp.elements[-1].color = (1.0, 0.86, 0.50, 1)
     # rim rings by radius
     sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
     cmb = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(sep.outputs['X'], cmb.inputs[0]); nt.links.new(sep.outputs['Y'], cmb.inputs[1])
@@ -97,7 +101,7 @@ def coin_sun(loc, r, strength=2.2, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25
     em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(worn.outputs[0], em.inputs['Color'])
     em.inputs['Strength'].default_value = strength
     nt.links.new(em.outputs[0], out.inputs[0])
-    coin.data.materials.append(m); coin.visible_shadow = False
+    coin.data.materials.append(m); coin.visible_shadow = False; coin.pass_index = 1  # 1 = no haze
     # stamped text
     tm, tnt, tout = K.node_mat('cointxt')
     te = tnt.nodes.new('ShaderNodeEmission'); te.inputs['Color'].default_value = (0.75, 0.32, 0.07, 1); te.inputs['Strength'].default_value = strength * 0.55
@@ -112,7 +116,11 @@ def coin_sun(loc, r, strength=2.2, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25
         cu.extrude = r * size * 0.04; cu.bevel_depth = r * size * 0.012
         o = bpy.data.objects.new('cointxt', cu); bpy.context.scene.collection.objects.link(o)
         o.parent = coin; o.location = (0, r * yoff, r * 0.061)
-        o.data.materials.append(tm); o.visible_shadow = False; txts.append(o)
+        o.data.materials.append(tm); o.visible_shadow = False; o.pass_index = 1; txts.append(o)
+    # soft glow halo behind the coin (in 3D, so backlit silhouettes stay black)
+    cam = bpy.context.scene.camera
+    hp, hmu = K.halo(Vector(loc), r * 1.15, cam.location if cam else Vector((0, -50, 5)), (1.0, 0.45, 0.12), 3.0)
+    hp.pass_index = 1; hp.parent = coin; hp.matrix_parent_inverse = coin.matrix_world.inverted()
     return coin, em, txts, age.outputs[0]
 
 SERIF = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
@@ -140,7 +148,7 @@ def sun_lights(sun_dir, key_e=2.5, key_col=(1.0, 0.72, 0.42), fill_e=0.25, fill_
 def silhouette_mat(): return K.silhouette_mat()
 
 # ---------------- finishing: haze over ground (not sky), soft glow, slight barrel ----------------
-def finish(sc, haze=0.45, haze_col=(0.09, 0.045, 0.045), mist_start=8, mist_depth=110, barrel=0.06, glow_thr=1.2):
+def finish(sc, haze=0.45, haze_col=(0.09, 0.045, 0.045), mist_start=8, mist_depth=110, barrel=0.06, glow_thr=1.2, glow_mix=-0.8):
     sc.render.film_transparent = True
     vl = sc.view_layers[0]; vl.use_pass_mist = True; vl.use_pass_environment = True
     sc.world.mist_settings.start = mist_start; sc.world.mist_settings.depth = mist_depth; sc.world.mist_settings.falloff = 'LINEAR'
@@ -150,11 +158,19 @@ def finish(sc, haze=0.45, haze_col=(0.09, 0.045, 0.045), mist_start=8, mist_dept
     ct.links.new(rl.outputs['Mist'], mm.inputs[0])
     mm2 = ct.nodes.new('CompositorNodeMath'); mm2.operation = 'MULTIPLY'
     ct.links.new(mm.outputs[0], mm2.inputs[0]); ct.links.new(rl.outputs['Alpha'], mm2.inputs[1])
+    # objects with pass_index 1 (coin-sun, glowing hero props) get no haze
+    vl.use_pass_object_index = True
+    idm = ct.nodes.new('CompositorNodeIDMask'); idm.index = 1; ct.links.new(rl.outputs['IndexOB'], idm.inputs[0])
+    inv = ct.nodes.new('CompositorNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    ct.links.new(idm.outputs[0], inv.inputs[1])
+    mm3 = ct.nodes.new('CompositorNodeMath'); mm3.operation = 'MULTIPLY'
+    ct.links.new(mm2.outputs[0], mm3.inputs[0]); ct.links.new(inv.outputs[0], mm3.inputs[1])
+    mm2 = mm3
     hz_c = ct.nodes.new('CompositorNodeMixRGB'); hz_c.inputs[2].default_value = (*haze_col, 1)
     ct.links.new(mm2.outputs[0], hz_c.inputs[0]); ct.links.new(rl.outputs['Image'], hz_c.inputs[1])
     sa = ct.nodes.new('CompositorNodeSetAlpha'); ct.links.new(hz_c.outputs[0], sa.inputs['Image']); ct.links.new(rl.outputs['Alpha'], sa.inputs['Alpha'])
     ao = ct.nodes.new('CompositorNodeAlphaOver'); ct.links.new(rl.outputs['Env'], ao.inputs[1]); ct.links.new(sa.outputs[0], ao.inputs[2])
-    gl = ct.nodes.new('CompositorNodeGlare'); gl.glare_type = 'FOG_GLOW'; gl.quality = 'HIGH'; gl.threshold = glow_thr; gl.size = 8; gl.mix = -0.8
+    gl = ct.nodes.new('CompositorNodeGlare'); gl.glare_type = 'FOG_GLOW'; gl.quality = 'HIGH'; gl.threshold = glow_thr; gl.size = 9; gl.mix = glow_mix
     ct.links.new(ao.outputs[0], gl.inputs['Image'])
     ld = ct.nodes.new('CompositorNodeLensdist'); ld.inputs['Distortion'].default_value = barrel; ld.inputs['Dispersion'].default_value = 0.004; ld.use_fit = True
     ct.links.new(gl.outputs[0], ld.inputs['Image'])

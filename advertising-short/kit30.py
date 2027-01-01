@@ -55,7 +55,7 @@ def planet(R, cx=0.0, cy=0.0):
     o = bpy.context.active_object; bpy.ops.object.shade_smooth()
     return o
 
-def streak_grass(name, c_dark, c_light, sx=26, sy=0.45, warp=2.5, sheen=0.35, keys_dark=None, keys_light=None, SPEC=0.08):
+def streak_grass(name, c_dark, c_light, sx=26, sy=0.45, warp=2.5, sheen=0.35, keys_dark=None, keys_light=None, SPEC=0.08, rough=0.9):
     """Painted streak grass: noise stretched along the slope (y), warped by slow noise.
     keys_* = [(frame, rgba)] to relight the colours over time."""
     m, nt, out = node_mat(name)
@@ -87,7 +87,7 @@ def streak_grass(name, c_dark, c_light, sx=26, sy=0.45, warp=2.5, sheen=0.35, ke
     if keys_dark: keyv(cm.inputs[1], keys_dark)
     if keys_light: keyv(cm.inputs[2], keys_light)
     nt.links.new(cm.outputs[0], b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = 0.9; b.inputs['Specular IOR Level'].default_value = SPEC
+    b.inputs['Roughness'].default_value = rough; b.inputs['Specular IOR Level'].default_value = SPEC
     b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Sheen Roughness'].default_value = 0.4
     nt.links.new(b.outputs[0], out.inputs[0])
     return m, cm
