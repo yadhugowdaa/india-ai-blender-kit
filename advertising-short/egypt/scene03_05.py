@@ -141,8 +141,18 @@ def sand_mat(name):
     # street mask st (1 on street): height *= mix(1, rf, st)
     om = nt.nodes.new('ShaderNodeMath'); om.operation = 'SUBTRACT'; om.inputs[0].default_value = 1.0; L(rf.outputs[0], om.inputs[1])
     om2 = nt.nodes.new('ShaderNodeMath'); om2.operation = 'MULTIPLY'; L(om.outputs[0], om2.inputs[0]); L(st.outputs[0], om2.inputs[1])
+    # only where the town stands (y -32..46) and only once it has risen (key 'rutamt' 200 -> 240)
+    ya = nt.nodes.new('ShaderNodeMapRange'); L(sep.outputs['Y'], ya.inputs['Value']); ya.inputs['From Min'].default_value = 40.0; ya.inputs['From Max'].default_value = 48.0
+    ya.inputs['To Min'].default_value = 1.0; ya.inputs['To Max'].default_value = 0.0
+    yb = nt.nodes.new('ShaderNodeMapRange'); L(sep.outputs['Y'], yb.inputs['Value']); yb.inputs['From Min'].default_value = -34.0; yb.inputs['From Max'].default_value = -28.0
+    ra = nt.nodes.new('ShaderNodeValue'); ra.name = 'rutamt'; ra.outputs[0].default_value = 1.0
+    m1 = nt.nodes.new('ShaderNodeMath'); m1.operation = 'MULTIPLY'; L(ya.outputs[0], m1.inputs[0]); L(yb.outputs[0], m1.inputs[1])
+    m2 = nt.nodes.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; L(m1.outputs[0], m2.inputs[0]); L(ra.outputs[0], m2.inputs[1])
+    om2b = nt.nodes.new('ShaderNodeMath'); om2b.operation = 'MULTIPLY'; L(om2.outputs[0], om2b.inputs[0]); L(m2.outputs[0], om2b.inputs[1])
+    om2 = om2b
     hh2 = nt.nodes.new('ShaderNodeMath'); hh2.operation = 'MULTIPLY_ADD'; hh2.inputs[1].default_value = -0.6
     L(om2.outputs[0], hh2.inputs[0]); L(hh.outputs[0], hh2.inputs[2])
+    if os.environ.get('RUTOFF'): hh2.inputs[1].default_value = 0.0
     # ruts + prints a touch darker (damp, compacted)
     dk = nt.nodes.new('ShaderNodeMixRGB'); dk.blend_type = 'MULTIPLY'; L(om2.outputs[0], dk.inputs[0])
     L(cmix.outputs[0], dk.inputs[1]); dk.inputs[2].default_value = (0.72, 0.62, 0.55, 1); L(dk.outputs[0], b.inputs['Base Color'])
@@ -270,7 +280,10 @@ def build(sc, with_story=True):
     mx = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(old_sh, mx.inputs[1]); nt.links.new(sand_b.outputs[0], mx.inputs[2])
     nt.links.new(mx.outputs[0], outn.inputs[0])
     K.keyv(mx.inputs[0], [(190, 0.0), (236, 1.0)])
+    K.keyv(mp['rutamt'].outputs[0], [(200, 0.0), (240, 1.0)])
     pl.data.materials.append(gm); P['ground'] = pl
+    _tp = A.Planet.__new__(A.Planet); _tp.R = R; _tp.obj = pl
+    P['ground_true'] = _tp.true_surface(-45, 45, -40, 70, 0.5)
 
     wall_mats = [mud_mat('mudA', (0.36, 0.22, 0.12), (0.50, 0.33, 0.19)), mud_mat('mudB', (0.42, 0.30, 0.18), (0.58, 0.43, 0.27)),
                  mud_mat('mudC', (0.30, 0.18, 0.10), (0.44, 0.28, 0.16))]
@@ -438,12 +451,12 @@ def build(sc, with_story=True):
     wk = []
     linen0 = [(0.62, 0.56, 0.46), (0.50, 0.44, 0.34), (0.70, 0.64, 0.52), (0.38, 0.22, 0.12), (0.22, 0.14, 0.09)]
     vari = []
-    for i in range(12):
+    for i in range(0 if os.environ.get('HERO', '1') != '0' else 12):
         vari.append(HK.make_person('wv%d' % i, h=random.uniform(1.5, 1.82), build=random.uniform(0.9, 1.12), pose='walk', phase=random.random(),
                                    coat=random.choice([0.5, 1.0]), skirt=True, seed=500 + i,
                                    colours=dict(top=random.choice(linen0), leg=random.choice(linen0[:3]))))
     for v in vari: v.hide_render = True; v.hide_viewport = True
-    for i in range(70):
+    for i in range(0 if os.environ.get('HERO', '1') != '0' else 70):
         v = random.choice(vari); o = bpy.data.objects.new('walker', v.data); sc.collection.objects.link(o)
         x0 = random.uniform(-2.2, 2.2); y0 = random.uniform(3.0, 38.0); dirn = random.choice([-1, 1])
         spd = random.uniform(0.6, 1.1)
@@ -493,10 +506,13 @@ def build(sc, with_story=True):
         y = -9.0 if side == 1 else 2.5
         while y < 34:
             spots.append((side, y)); y += random.uniform(1.6, 3.0)
+    import human_real as HR
+    _vil = []
+    for k in range(8):
+        _o = HR.make_egypt('vilv%d' % k, ('read', 'stand')[k % 2], seed=300 + k, h=random.uniform(1.6, 1.8))
+        _o.hide_render = True; _o.hide_viewport = True; _vil.append(_o)
     for i, (side, y) in enumerate(spots):
-        o = HK.make_person('villager%d' % i, h=random.uniform(1.55, 1.8), build=random.uniform(0.9, 1.1), pose='stand',
-                           coat=random.choice([0.5, 1.0]), skirt=True, seed=200 + i,
-                           colours=dict(top=random.choice(linen), leg=random.choice(linen[:3])))
+        _v = _vil[i % len(_vil)]; o = bpy.data.objects.new('villager%d' % i, _v.data); sc.collection.objects.link(o)
         x = side * (STREET - 0.75)
         o.matrix_world = frame_at(x, y, (math.pi / 2) * side)   # face the wall
         people.append((o, side, y))
@@ -548,8 +564,8 @@ def build(sc, with_story=True):
     # ---------- the runaway (8-phase run cycle swapped per frame) ----------
     run = []
     for k in range(8):
-        o = HK.make_person('runner%d' % k, h=1.7, build=0.95, pose='walk', phase=k / 8, coat=0.4, skirt=True, seed=77,
-                           colours=dict(top=(0.55, 0.5, 0.4), leg=(0.5, 0.45, 0.36)))
+        import human_real as HR
+        o = HR.make_egypt('runner%d' % k, 'run', phase=k / 8, seed=77, h=1.7)
         run.append(o)
     path = [(-2.6, -4.2), (-1.0, -2.0), (-0.2, 2.0), (0.3, 10.0), (0.5, 24.0)]
     def along(t):  # t 0..1 along the polyline
@@ -780,6 +796,7 @@ def build(sc, with_story=True):
     rnt.links.new(rlt.outputs[0], rmx.inputs[0]); rnt.links.new(rtr.outputs[0], rmx.inputs[1]); rnt.links.new(rb.outputs[0], rmx.inputs[2])
     rnt.links.new(rmx.outputs[0], rout.inputs[0])
     rc = obj_from_bm('redcloth', bm_, [rc_m])
+    rc.hide_render = True; rc.keyframe_insert('hide_render', frame=187); rc.hide_render = False; rc.keyframe_insert('hide_render', frame=544)
     CL0, CL1 = 548, 618
     Ltot = S[-1]
     def clen(fr): return Ltot * K.smooth((fr - CL0) / (CL1 - CL0)) if fr > CL0 else 0.0
@@ -814,7 +831,7 @@ def build(sc, with_story=True):
     cad = cnt.nodes.new('ShaderNodeAddShader'); cnt.links.new(cb.outputs[0], cad.inputs[0]); cnt.links.new(cse.outputs[0], cad.inputs[1])
     cnt.links.new(cad.outputs[0], cout.inputs[0])
     th_m, tnt, tout = K.node_mat('thread')
-    te = tnt.nodes.new('ShaderNodeEmission'); te.inputs['Color'].default_value = (1.0, 0.68, 0.22, 1); te.inputs['Strength'].default_value = 7.0
+    te = tnt.nodes.new('ShaderNodeEmission'); te.inputs['Color'].default_value = (1.0, 0.52, 0.10, 1); te.inputs['Strength'].default_value = float(os.environ.get('THRE', '3.0'))
     tnt.links.new(te.outputs[0], tout.inputs[0])
     dot_m, _ = K.emis('coindot', (1.0, 0.7, 0.25), 6.0)
     door_pt = Vector((-STREET + 0.05, DOOR.y, hz(-STREET, DOOR.y) + 1.25))
@@ -835,10 +852,10 @@ def build(sc, with_story=True):
         cp.pass_index = 1
         cp.hide_render = True; cp.keyframe_insert('hide_render', frame=f0 - 1); cp.hide_render = False; cp.keyframe_insert('hide_render', frame=f0)
         # thread from the copy's coin spot to the weaver's door, arching over the street
-        start = (cp.matrix_world @ Vector((0.12, -0.16, 0.02))).to_3d() if False else mw @ Vector((-side * 0.03, 0, 1.4))
+        start = mw @ Vector((-side * 0.03, 0, 1.36))
         start = Vector(start[:3])
         mid = (start + door_pt) / 2 + upv(0, y / 2) * (1.2 + 0.09 * (start - door_pt).length)
-        cu = bpy.data.curves.new('thr', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.028; cu.bevel_resolution = 2
+        cu = bpy.data.curves.new('thr', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = float(os.environ.get('THRW', '0.007')); cu.bevel_resolution = 1
         cu.use_fill_caps = True
         sp = cu.splines.new('POLY'); N = 40; sp.points.add(N - 1)
         for k in range(N):
@@ -846,6 +863,9 @@ def build(sc, with_story=True):
             sp.points[k].co = (*p, 1)
         th = bpy.data.objects.new('thread', cu); sc.collection.objects.link(th); cu.materials.append(th_m); th.pass_index = 1
         th.visible_shadow = False
+        bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.045, depth=0.008, location=start[:3], rotation=(0, math.pi / 2, 0))
+        cd_ = bpy.context.active_object; cd_.data.materials.append(dot_m); cd_.pass_index = 1
+        cd_.hide_render = True; cd_.keyframe_insert('hide_render', frame=f0 + 6); cd_.hide_render = False; cd_.keyframe_insert('hide_render', frame=f0 + 8)
         g0 = f0 + 14 + random.randint(0, 8); g1 = g0 + 38 + random.randint(0, 14)
         cu.bevel_factor_mapping_end = 'SPLINE'
         cu.bevel_factor_end = 0.0; cu.keyframe_insert('bevel_factor_end', frame=g0)
@@ -860,7 +880,7 @@ def build(sc, with_story=True):
 def camera_and_lights(sc, cam, cam_d, P):
     # sun = coin-sun exactly where scene 02 leaves it (frame 187)
     CR = float(os.environ.get('CR', '150')); CY = 560.0
-    coin, cem, txts, age = A.coin_sun(Vector((0, CY, float(os.environ.get('CZ2', '5')))), CR, worn=0.45)
+    coin, cem, txts, age = A.coin_sun(Vector((0, CY, float(os.environ.get('CZ2', '5')))), CR, worn=0.08, strength=float(os.environ.get('COINS', '1.0')))
     coin.scale = (1, 1, 1); coin.keyframe_insert('scale', frame=187); s_ = float(os.environ.get('SUNS', '1.35')); coin.scale = (s_, s_, s_); coin.keyframe_insert('scale', frame=262)
     age.default_value = 1.0
     for o in txts: o.scale = (0.001, 0.001, 0.001)

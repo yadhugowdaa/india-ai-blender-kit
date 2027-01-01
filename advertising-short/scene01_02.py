@@ -464,8 +464,8 @@ coin.scale = (150.0 / CR,) * 3; coin.keyframe_insert('scale', frame=F(6.2))
 # text sits high while the coin is half under the horizon, slides to the standard layout by the Egypt join
 for o_, ylift, sc_ in zip(txts, (0.24, 0.42), (0.85, 0.9)):
     y0 = o_.location.y; o_.location.y = y0 + CR * ylift; o_.scale = (sc_,) * 3
-    o_.keyframe_insert('location', frame=F(3.9)); o_.keyframe_insert('scale', frame=F(3.9))
-    o_.location.y = y0; o_.scale = (1, 1, 1); o_.keyframe_insert('location', frame=F(6.0)); o_.keyframe_insert('scale', frame=F(6.0))
+    o_.keyframe_insert('location', frame=F(3.9)); o_.keyframe_insert('scale', frame=F(3.9)); o_.keyframe_insert('scale', frame=F(4.0))
+    o_.location.y = y0; o_.keyframe_insert('location', frame=F(6.0))   # scale: the block below fades the text out 4.3-5.1 s
 age.default_value = 0.0; age.keyframe_insert('default_value', frame=F(4.0)); age.default_value = 1.0; age.keyframe_insert('default_value', frame=F(5.6))
 for o in txts:
     o.scale = (1, 1, 1); o.keyframe_insert('scale', frame=F(4.3)); o.scale = (0.001, 0.001, 0.001); o.keyframe_insert('scale', frame=F(5.1))

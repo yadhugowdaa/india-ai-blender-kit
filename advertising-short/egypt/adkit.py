@@ -47,6 +47,27 @@ class Planet:
         return Vector((x, y, self.hz(x, y) + self.R)).normalized()
     def on(self, x, y, lift=0.0):
         return Vector((x, y, self.hz(x, y))) + self.up(x, y) * lift
+    def true_surface(self, x0=-400, x1=400, y0=-200, y1=1000, cell=2.5):
+        """FIX for floating props: the UV sphere's top is a low-poly cone (R3000/128 rings = 73 m per ring), so the
+        rendered ground sits up to ~0.2 m BELOW hz() near the camera. This adds a fine grid lying exactly on the
+        sphere over the area the camera sees, parented to the planet (same material, moves with it)."""
+        import bmesh
+        nx, ny = int((x1 - x0) / cell) + 1, int((y1 - y0) / cell) + 1
+        bm = bmesh.new(); vs = []
+        for j in range(ny):
+            for i in range(nx):
+                x, y = x0 + i * cell, y0 + j * cell
+                vs.append(bm.verts.new((x, y, self.hz(x, y) + self.R)))   # planet object sits at z = -R
+        for j in range(ny - 1):
+            for i in range(nx - 1):
+                k = j * nx + i; bm.faces.new((vs[k], vs[k + 1], vs[k + 1 + nx], vs[k + nx]))
+        me = bpy.data.meshes.new('ground_true'); bm.to_mesh(me); bm.free()
+        for p in me.polygons: p.use_smooth = True
+        g = bpy.data.objects.new('ground_true', me); bpy.context.scene.collection.objects.link(g)
+        g.parent = self.obj; g.matrix_parent_inverse.identity()
+        for m in self.obj.data.materials: me.materials.append(m)
+        # sink the coarse sphere a little so it never pokes through the fine grid
+        return g
 
 
 # ---------------- molten flow (shared by the sun and the coin face) ----------------
@@ -144,7 +165,38 @@ def cloud_deck(z, size, sun_loc, dark=(0.03, 0.035, 0.07), lit=(1.0, 0.55, 0.28)
     return p, cm
 
 # ---------------- coin-sun (the motif) ----------------
-def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25, -0.36)), ancient=None, worn=0.0, soft=True):
+def banded_sun(coin, r, bandx=0.3, bands=2.4, blo=0.42, rimk=0.55, calm_text=None):
+    """THE shared sun look (1 Jan, newspaper 1104 v4): creamy face with clear horizontal molten bands, no bead ring, one thin plain rim."""
+    # 07 look: no bead ring (read as rivets/arch), thin dim rim, full molten bands on the face (no calm text disc)
+    for ch in list(coin.children):
+        if ch.type == 'MESH' and ch.data.name.startswith('Sphere'): bpy.data.objects.remove(ch)
+    _tori = [ch for ch in coin.children if ch.type == 'MESH' and ch.data.name.startswith('Torus')]
+    for ch in sorted(_tori, key=lambda o: o.dimensions.x)[:-1]: bpy.data.objects.remove(ch)   # drop the inner ring (double arch)
+    for ch in [c for c in coin.children if c.type == 'MESH' and c.data.name.startswith('Torus')]:
+        _mat = ch.data.materials[0]; _loc = ch.location.copy(); bpy.data.objects.remove(ch)
+        bpy.ops.mesh.primitive_torus_add(major_radius=r * 0.975, minor_radius=r * 0.022, major_segments=192, minor_segments=12)
+        _t = bpy.context.active_object; bpy.ops.object.shade_smooth(); _t.parent = coin; _t.location = _loc; _t.pass_index = 1; _t.visible_shadow = False
+        _t.data.materials.append(_mat)
+    _cm = coin.data.materials[0].node_tree
+    for n in _cm.nodes:
+        if n.type == 'MAP_RANGE' and abs(n.inputs['From Min'].default_value - 0.55) < 1e-3 and not calm_text: n.inputs['To Min'].default_value = 0.0
+    for n in _cm.nodes:
+        if n.type == 'MAPPING' and abs(n.inputs['Scale'].default_value[0] * r * 0.5 - 1) < 0.05:
+            n.inputs['Scale'].default_value = (bandx / (r * 0.5), bands / (r * 0.5), 1.0 / (r * 0.5))
+        if n.type == 'VALTORGB' and len(n.color_ramp.elements) == 3 and abs(n.color_ramp.elements[0].position - 0.47) < 1e-3:
+            el = n.color_ramp.elements; el[0].position = blo; el[0].color = (0.96, 0.52, 0.22, 1); el[1].position = 0.56; el[2].position = 0.78
+    for n in _cm.nodes:   # no dark inner ring line on the face
+        if n.type == 'VALTORGB':
+            for e in n.color_ramp.elements:
+                if abs(e.position - 0.83) < 1e-3: e.color = (1.0, 1.0, 1.0, 1)
+    _rims = [c for c in coin.children if c.type == 'MESH' and c.data.name.startswith('Torus')]
+    _rm = _rims[0].data.materials[0] if _rims else None
+    if _rm:
+        for n in _rm.node_tree.nodes:
+            if n.type == 'EMISSION': n.inputs['Strength'].default_value *= rimk
+            if n.type == 'VALTORGB': n.color_ramp.elements[-1].color = (0.98, 0.70, 0.36, 1); n.color_ramp.elements[0].color = (0.30, 0.09, 0.01, 1)
+
+def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.25, -0.36)), ancient=None, worn=0.0, soft=True, banded=True):
     """Gold coin that IS the sun. Faces -Y (the camera side). Creamy banded flow on the face
     (fix for yesterday's 'blotchy' sun), minted rim rings, stamped serif text in relief.
     ancient: keyable face swap is done by hiding text objects and raising 'age' (0 modern -> 1 worn/ancient).
@@ -275,6 +327,7 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     cam = bpy.context.scene.camera
     hp, hmu = K.halo(Vector(loc), r * 1.15, cam.location if cam else Vector((0, -50, 5)), (1.0, 0.45, 0.12), 3.0)
     hp.pass_index = 1; hp.parent = coin; hp.matrix_parent_inverse = coin.matrix_world.inverted()
+    if banded: banded_sun(coin, r, calm_text=bool(text))
     return coin, em, txts, age.outputs[0]
 
 SERIF = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'

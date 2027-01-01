@@ -174,9 +174,12 @@ def add(sc, P, E):
     patch = E.obj_from_bm('tuftpatch', bm_, [])
     patch.hide_render = False; patch.visible_camera = False; patch.visible_shadow = False; patch.visible_diffuse = False; patch.visible_glossy = False
     tufts = tuft_gn(patch, None, float(os.environ.get('TUFTD', '6000')), 0.3, straw_blade_mat(), seed=4)
-    tufts.keyframe_insert('location', frame=E.RISE0 + 40)
-    tufts.location.z -= 1.0; tufts.keyframe_insert('location', frame=E.RISE0)
-    tufts.location.z += 1.0
+    for _o in (patch,):   # GN reads the patch in relative space: move the PATCH, the blades follow
+        _o.keyframe_insert('location', frame=E.RISE0 + 40)
+        _o.location.z -= 1.0; _o.keyframe_insert('location', frame=E.RISE0)
+        _o.location.z += 1.0
+    tufts.hide_render = True; tufts.keyframe_insert('hide_render', frame=187)
+    tufts.hide_render = False; tufts.keyframe_insert('hide_render', frame=E.RISE0 + 14)
     # ---------- pebbles, potsherds, straw bits, footprints of life on the street ----------
     stone_m, _ = E.mat_principled('pebble', (0.30, 0.20, 0.12), 0.9, 0.2)
     sherd_m, _ = E.mat_principled('sherd', (0.42, 0.18, 0.08), 0.8, 0.2)
@@ -276,8 +279,8 @@ def add(sc, P, E):
             xx = side * rnd.uniform(0.2, 2.8); yy = rnd.uniform(28.0, 50.0)
         else:
             xx = side * rnd.uniform(0.6, 2.6); yy = rnd.uniform(-9.5, 42.0)
-            if yy < -4.0 and rnd.random() < 0.6: yy = rnd.uniform(-4.0, 30.0)   # thin out right at the camera
-            if -7.5 < yy < 0.5 and xx < -1.6: xx = rnd.uniform(-1.2, 2.6)       # keep the weaver's doorstep clear
+            if yy < -3.0: yy = rnd.uniform(-3.0, 30.0)   # thin out right at the camera
+            if -8.0 < yy < 0.5 and xx < -0.9: xx = rnd.uniform(-0.3, 2.6)       # keep the weaver's doorstep clear
         v = rnd.choice(vari); o = bpy.data.objects.new('crowd', v.data) if v.type == 'MESH' else v.copy()
         o.hide_viewport = False; sc.collection.objects.link(o)
         u = rnd.random()
@@ -294,19 +297,19 @@ def add(sc, P, E):
         o.hide_render = False; o.keyframe_insert('hide_render', frame=E.RISE0 + 40 + int(max(0, min(yy, 42)) * 0.5))
         crowd.append(o)
     # ---------- the weaver himself at his door, under a small oil lamp ----------
-    wv = HR.make_egypt('weaver', 'stand', phase=0.0, seed=3, h=1.72)
+    wv = HR.make_egypt('weaver', 'reach', phase=0.0, seed=3, h=1.72)
     wv.hide_viewport = False
-    wv.matrix_world = frame_at(-2.3, -3.5, float(os.environ.get('WEAVYAW', '-2.2')))
+    wv.matrix_world = frame_at(-1.45, -6.0, float(os.environ.get('WEAVYAW', '-1.07')))
     wv.hide_render = True; wv.keyframe_insert('hide_render', frame=187)
     wv.hide_render = False; wv.keyframe_insert('hide_render', frame=E.RISE0 + 50)
     P['weaver'] = wv
     lampm, _ = E.mat_principled('oillamp', (0.2, 0.08, 0.02), 0.5, 0.2, emit=(1.0, 0.55, 0.18), emit_s=6.0)
     bm_ = bmesh.new(); bmesh.ops.create_uvsphere(bm_, u_segments=10, v_segments=6, radius=0.05)
-    lp = E.obj_from_bm('oillamp', bm_, [lampm], frame_at(-2.78, -4.55) @ Matrix.Translation((0, 0, 2.05)))
+    lp = E.obj_from_bm('oillamp', bm_, [lampm], frame_at(-1.95, -5.35) @ Matrix.Translation((0, 0, 2.15)))
     lp.pass_index = 1; E.rise(lp, E.RISE0 + 20, E.RISE0 + 58, 3.0)
-    pl = bpy.data.lights.new('lampwarm', 'POINT'); pl.energy = float(os.environ.get('LAMPE', '60')); pl.color = (1.0, 0.55, 0.22); pl.shadow_soft_size = 0.15
+    pl = bpy.data.lights.new('lampwarm', 'POINT'); pl.energy = float(os.environ.get('LAMPE', '90')); pl.color = (1.0, 0.55, 0.22); pl.shadow_soft_size = 0.15
     plo = bpy.data.objects.new('lampwarm', pl); sc.collection.objects.link(plo)
-    plo.matrix_world = frame_at(-2.6, -4.3) @ Matrix.Translation((0, 0, 1.95))
+    plo.matrix_world = frame_at(-1.75, -5.5) @ Matrix.Translation((0, 0, 2.0))
     pl.keyframe_insert('energy', frame=E.RISE0 + 56); pl.energy = 0.0; pl.keyframe_insert('energy', frame=E.RISE0 + 30)
     # dropped thread on the doorstep sand (red + indigo)
     for k, (mn, col) in enumerate((('thr_r', (0.55, 0.05, 0.03)), ('thr_b', (0.05, 0.07, 0.3)), ('thr_r2', (0.6, 0.12, 0.03)))):

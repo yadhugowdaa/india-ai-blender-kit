@@ -237,7 +237,7 @@ def _boot(ao, s, mat, lady=False):
     for p in me.polygons: p.use_smooth = True
     return o
 
-def make_real(name='real', kind='gent', pose='stand', phase=0.0, h=1.8, seed=0, cols=None, rim=0.12, keep_parts=False, build=None):
+def make_real(name='real', kind='gent', pose='stand', phase=0.0, h=1.8, seed=0, cols=None, rim=0.12, keep_parts=False, build=None, beard=False):
     rnd = random.Random(seed)
     src = 'GEO-body_female_realistic' if kind == 'lady' else 'GEO-body_male_realistic'
     body = _load(src); H0 = body.dimensions.z
@@ -270,7 +270,7 @@ def make_real(name='real', kind='gent', pose='stand', phase=0.0, h=1.8, seed=0, 
     head = lambda g: G(g, 'head') + 0.6 * G(g, 'neck')
     if kind in ('gent', 'shop', 'modern'):
         parts.append(_shell(body, name + '_trous', lambda c, g: 0.1 < c.z < 1.0 and hand(g) < 0.3 and head(g) < 0.3 and abs(c.x) < 0.26, 0.009 if kind != 'shop' else 0.014, M['trous'], folds=0.006, smooth=6))
-        parts.append(_shell(body, name + '_shirt', (lambda c, g: 1.28 < c.z < 1.52 and c.y < -0.04 and abs(c.x) < 0.07 and G(g, 'head') < 0.2) if kind in ('gent', 'modern') else (lambda c, g: 0.95 < c.z < 1.52 and hand(g) < 0.5 and G(g, 'head') < 0.2), 0.012, M['shirt']))
+        parts.append(_shell(body, name + '_shirt', (lambda c, g: 1.28 < c.z < 1.47 and c.y < -0.04 and abs(c.x) < 0.07 and G(g, 'head') < 0.1 and G(g, 'neck') < 0.3) if kind in ('gent', 'modern') else (lambda c, g: 0.95 < c.z < 1.49 and hand(g) < 0.5 and G(g, 'head') < 0.05 and G(g, 'neck') < 0.4), 0.012, M['shirt']))
     if kind == 'gent':
         parts.append(_shell(body, name + '_coat', lambda c, g: 0.9 < c.z < 1.53 and hand(g) < 0.15 and G(g, 'head') < 0.1 and (G(g, 'farm.L') + G(g, 'farm.R') < 0.9 or c.z > 0.0) and (G(g, 'neck') < 0.5),
                             0.017, M['coat'], folds=0.007, smooth=4))
@@ -286,7 +286,7 @@ def make_real(name='real', kind='gent', pose='stand', phase=0.0, h=1.8, seed=0, 
         parts.append(_lathe_obj(name + '_robe', [(1.03, 0.16, 0.125, 0.0), (0.9, 0.19, 0.15, 0.0), (0.72, 0.2, 0.16, 0.004)] + ([(0.35, 0.205, 0.165, 0.008), (0.06, 0.22, 0.175, 0.01)] if longr else [(0.55, 0.208, 0.165, 0.012)]),
                                 M['linen'], n=48, parent_rig=ao, bone='pelvis', folds=0.012, pleat=0.05))
     if kind == 'shop':
-        parts.append(_shell(body, name + '_vest', lambda c, g: 1.0 < c.z < 1.45 and abs(c.x) < 0.16, 0.018, M['vest'], folds=0.004))
+        parts.append(_shell(body, name + '_vest', lambda c, g: 1.12 < c.z < 1.46 and (G(g, 'uarm.L') + G(g, 'uarm.R')) < 0.2 and hand(g) < 0.05 and head(g) < 0.15, 0.026, M['vest'], folds=0.003, smooth=10))
         parts.append(_lathe_obj(name + '_apron', [(1.12, 0.16, 0.125, -0.01), (0.8, 0.19, 0.15, -0.02), (0.42, 0.2, 0.16, -0.03)], M['apron'], parent_rig=ao, bone='pelvis', folds=0.008))
     if kind == 'lady':
         parts.append(_shell(body, name + '_bodice', lambda c, g: 0.9 < c.z < 1.5 and hand(g) < 0.4 and head(g) < 0.3, 0.016, M['dress'], folds=0.004, smooth=10))
@@ -296,6 +296,10 @@ def make_real(name='real', kind='gent', pose='stand', phase=0.0, h=1.8, seed=0, 
     if kind != 'robe': parts += [_boot(ao, 'L', M['boot'], kind == 'lady'), _boot(ao, 'R', M['boot'], kind == 'lady')]
     # hair (cap from the head) + hats
     parts.append(_shell(body, name + '_hair', lambda c, g: G(g, 'head') > 0.6 and (c.z > J['head'][2] + 0.06 or c.y > J['head'][1] + 0.02) and c.z > J['head'][2] - 0.04, 0.006, M['hair']))
+    if beard:   # full beard + sideburns (1840s), from the posed head
+        hz_, hy_ = J['head'][2], J['head'][1]
+        parts.append(_shell(body, name + '_beard', lambda c, g: G(g, 'head') + G(g, 'neck') > 0.5 and ((hz_ - 0.085 < c.z < hz_ - 0.022 and c.y < hy_ - 0.02) or (abs(c.x) > 0.058 and hz_ - 0.05 < c.z < hz_ + 0.055 and hy_ - 0.075 < c.y < hy_ - 0.01)),
+                            0.009, M['hair'], smooth=4))
     hd = ao.pose.bones['head']; hm = ao.matrix_world @ hd.matrix
     if kind == 'gent':
         brim = _cyl(name + '_brim', 0.0, 0.012, 0.16, 0.16, M['hat']); crown = _cyl(name + '_crown', 0.0, 0.2, 0.092, 0.099, M['hat'])
