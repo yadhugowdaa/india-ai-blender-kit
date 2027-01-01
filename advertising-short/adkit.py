@@ -75,11 +75,11 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     nt.links.new(wv.outputs['Fac'], wsoft.inputs['Value'])
     nz2 = nt.nodes.new('ShaderNodeMixRGB'); nz2.inputs[0].default_value = 0.5
     nt.links.new(wsoft.outputs[0], nz2.inputs[1]); nt.links.new(nz.outputs['Fac'], nz2.inputs[2])
-    mx = nt.nodes.new('ShaderNodeMixRGB'); mx.inputs[0].default_value = 0.15
+    mx = nt.nodes.new('ShaderNodeMixRGB'); mx.inputs[0].default_value = 0.04
     nt.links.new(nz2.outputs[0], mx.inputs[1]); nt.links.new(fine.outputs['Fac'], mx.inputs[2])
     cr = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(mx.outputs[0], cr.inputs[0])
-    cr.color_ramp.elements[0].position = 0.25; cr.color_ramp.elements[0].color = (1.0, 0.42, 0.07, 1)
-    e = cr.color_ramp.elements.new(0.55); e.color = (1.0, 0.66, 0.22, 1)
+    cr.color_ramp.elements[0].position = 0.40; cr.color_ramp.elements[0].color = (0.85, 0.36, 0.08, 1)
+    e = cr.color_ramp.elements.new(0.50); e.color = (1.0, 0.70, 0.30, 1)
     cr.color_ramp.elements[-1].position = 0.9; cr.color_ramp.elements[-1].color = (1.0, 0.86, 0.50, 1)
     # rim rings by radius
     sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
@@ -96,12 +96,12 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     nt.links.new(cr.outputs[0], mul.inputs[1]); nt.links.new(ring.outputs[0], mul.inputs[2])
     # worn: patina blotches + fine scratches (old gold, not a fresh yellow disc)
     if worn > 0:
-        pat = nt.nodes.new('ShaderNodeTexNoise'); pat.inputs['Scale'].default_value = 3.5 / r * 10; pat.inputs['Detail'].default_value = 6
+        pat = nt.nodes.new('ShaderNodeTexNoise'); pat.inputs['Scale'].default_value = 1.2 / r * 10; pat.inputs['Detail'].default_value = 3
         nt.links.new(tc.outputs['Object'], pat.inputs['Vector'])
         pr = nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(pat.outputs['Fac'], pr.inputs[0])
         pr.color_ramp.elements[0].position = 0.42; pr.color_ramp.elements[0].color = (0.55, 0.34, 0.16, 1)
         pr.color_ramp.elements[1].position = 0.62; pr.color_ramp.elements[1].color = (1, 1, 1, 1)
-        scm = nt.nodes.new('ShaderNodeMapping'); scm.inputs['Scale'].default_value = (40 / r * 10, 1.2 / r * 10, 1); scm.inputs['Rotation'].default_value = (0, 0, 0.5)
+        scm = nt.nodes.new('ShaderNodeMapping'); scm.inputs['Scale'].default_value = (14 / r * 10, 0.6 / r * 10, 1); scm.inputs['Rotation'].default_value = (0, 0, 0.5)
         nt.links.new(tc.outputs['Object'], scm.inputs['Vector'])
         scr = nt.nodes.new('ShaderNodeTexNoise'); scr.inputs['Scale'].default_value = 1.0; scr.inputs['Detail'].default_value = 2
         nt.links.new(scm.outputs[0], scr.inputs['Vector'])
