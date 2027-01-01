@@ -1,2 +1,3 @@
 scene01_02.py 1 186
 scene10b.py 1601 1701
+news\news1000.py 1000 1079
