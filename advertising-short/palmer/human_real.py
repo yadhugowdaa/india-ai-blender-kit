@@ -287,7 +287,7 @@ def make_real(name='real', kind='gent', pose='stand', phase=0.0, h=1.8, seed=0, 
                                 M['linen'], n=48, parent_rig=ao, bone='pelvis', folds=0.012, pleat=0.05))
     if kind == 'shop':
         parts.append(_shell(body, name + '_vest', lambda c, g: 1.12 < c.z < 1.46 and (G(g, 'uarm.L') + G(g, 'uarm.R')) < 0.2 and hand(g) < 0.05 and head(g) < 0.15, 0.026, M['vest'], folds=0.003, smooth=10))
-        parts.append(_lathe_obj(name + '_apron', [(1.12, 0.16, 0.125, -0.01), (0.8, 0.19, 0.15, -0.02), (0.42, 0.2, 0.16, -0.03)], M['apron'], parent_rig=ao, bone='pelvis', folds=0.008))
+        parts.append(_lathe_obj(name + '_apron', [(1.13, 0.175, 0.14, -0.01), (0.95, 0.2, 0.165, -0.015), (0.8, 0.21, 0.17, -0.02), (0.42, 0.22, 0.18, -0.03)], M['apron'], parent_rig=ao, bone='pelvis', folds=0.008))
     if kind == 'lady':
         parts.append(_shell(body, name + '_bodice', lambda c, g: 0.9 < c.z < 1.5 and hand(g) < 0.4 and head(g) < 0.3, 0.016, M['dress'], folds=0.004, smooth=10))
         parts.append(_lathe_obj(name + '_skirt', [(1.0, 0.13, 0.1, 0.0), (0.88, 0.25, 0.21, 0.0), (0.5, 0.33, 0.29, 0.01), (0.2, 0.37, 0.33, 0.0), (0.02, 0.38, 0.34, 0.0)],

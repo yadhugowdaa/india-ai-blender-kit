@@ -234,8 +234,8 @@ def add(sc, P, E):
             o = E.obj_from_bm('ladder', bm_, [wood], mw)
             houses.append((o, mw.translation.y, 0, h + 1.0))
     # ---------- foreground framing: near palm (left) + a line of cloths across the street ----------
-    fg = E.make_palm(2.6, -11.0, 5.2, -0.7, 901); houses.append((fg, -11.0, 0, 9.0))
-    fg.keyframe_insert('hide_render', frame=559); fg.hide_render = True; fg.keyframe_insert('hide_render', frame=560); fg.hide_render = False   # out before the crane-up
+    if os.environ.get('FGPALM'):   # removed 1 Jan 15:55 UTC: flat cardboard-looking leaves up close
+        fg = E.make_palm(2.6, -11.0, 5.2, -0.7, 901); houses.append((fg, -11.0, 0, 9.0))
     line_y = -12.0
     bm_ = bmesh.new()
     for xx in (-E.STREET + 0.1, E.STREET - 0.1):

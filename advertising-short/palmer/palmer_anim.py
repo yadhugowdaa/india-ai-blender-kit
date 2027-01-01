@@ -189,37 +189,82 @@ for o in big.children_recursive:
 
 # ---------------- scene 10a: ads multiply across the page (one mesh, faces revealed by a keyed threshold) ----------------
 import page_set as PS_
+# a wider copy of the page underneath, so the top-down view never shows the page edge (hidden until the rise)
+_W0, _L0 = PS_.W, PS_.LIFT; PS_.W = 120.0; PS_.LIFT = _L0 - 0.012
+page_ext, _pf = PS_.build_page(P); PS_.W, PS_.LIFT = _W0, _L0
+page_ext.hide_render = True; page_ext.keyframe_insert('hide_render', frame=FA_ - 1); page_ext.keyframe_insert('hide_render', frame=1499)
+page_ext.hide_render = False; page_ext.keyframe_insert('hide_render', frame=1500)
 rnd = random.Random(7); bm = bmesh.new(); uvl = bm.loops.layers.uv.new(); app = bm.faces.layers.float.new('appear')
-cols = [(-23.2 + i * 4.0, -23.2 + i * 4.0 + 3.8) for i in range(12)]
+CW_ = 3.8
+cols = [(-45.6 + i * CW_, -45.6 + i * CW_ + CW_ - 0.2) for i in range(24)]
+cell_w = [0]; cell_s = [0]
+def put(xa, xb, ya, yb, kind, tval):
+    vs = [bm.verts.new(P.on(px_, py_, PS_.LIFT + 0.012)) for px_, py_ in ((xa, ya), (xb, ya), (xb, yb), (xa, yb))]
+    fc = bm.faces.new(vs)
+    if kind == 'w':
+        k = rnd.randrange(32); u0, v0, du, dv = (k % 4) / 4, (k // 4) / 8, 0.25, 0.125; fc.material_index = 0
+    else:
+        k = rnd.randrange(64); u0, v0, du, dv = (k % 8) / 8, (k // 8) / 8, 0.125, 0.125; fc.material_index = 1
+    for l, (a_, b_) in zip(fc.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        l[uvl].uv = (u0 + a_ * du, v0 + b_ * dv)
+    fc[app] = tval
 for (x0, x1) in cols:
     y = -30.0
-    while y < 110.0:
-        big_ = rnd.random() < 0.3
-        hgt = rnd.uniform(2.5, 6.0) if big_ else rnd.uniform(0.8, 2.0)
-        ya, yb = y + 0.12, y + hgt
-        span = (x0, x1) if rnd.random() < 0.7 else ((x0, (x0 + x1) / 2 - 0.06) if rnd.random() < 0.5 else ((x0 + x1) / 2 + 0.06, x1))
-        vs = [bm.verts.new(P.on(px_, py_, PS_.LIFT + 0.012)) for px_, py_ in ((span[0] + 0.1, ya), (span[1] - 0.1, ya), (span[1] - 0.1, yb), (span[0] + 0.1, yb))]
-        fc = bm.faces.new(vs); u0, v0 = rnd.random(), rnd.random()
-        for l, (a_, b_) in zip(fc.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-            l[uvl].uv = (u0 + a_ * (span[1] - span[0]) / 24.0, v0 + b_ * hgt / 24.0)
-        d_ = math.hypot((x0 + x1) / 2, (ya - 24.0) * 0.6)
-        fc[app] = min(0.999, (0.55 * rnd.random() + 0.45 * min(1.0, d_ / 40.0)) * (0.6 if not big_ else 1.0) + (0.0 if not big_ else 0.25))
-        y = yb
+    while y < 100.0:
+        xm = (x0 + x1) / 2; d_ = math.hypot(xm, (y - 24.0) * 0.7)
+        base = 0.15 * rnd.random() + 0.75 * min(1.0, d_ / 45.0)     # near the centre first, spreading outward
+        r_ = rnd.random()
+        if r_ < 0.45:   # wide ad, full column
+            h_ = 1.8; put(x0 + 0.1, x1 - 0.1, y + 0.1, y + h_ - 0.1, 'w', min(0.999, base * 0.8))
+        elif r_ < 0.75:  # square full column (big display ad, later)
+            h_ = CW_ - 0.2; put(x0 + 0.1, x1 - 0.1, y + 0.1, y + h_ - 0.1, 's', min(0.999, 0.2 + base * 0.8))
+        else:            # two small squares
+            h_ = (x1 - x0) / 2
+            put(x0 + 0.1, xm - 0.06, y + 0.1, y + h_ - 0.1, 's', min(0.999, base * 0.7))
+            put(xm + 0.06, x1 - 0.1, y + 0.1, y + h_ - 0.1, 's', min(0.999, base * 0.7 + 0.05))
+        y += h_
 me = bpy.data.meshes.new('ads'); bm.to_mesh(me); bm.free()
-am, ant, aout = K.node_mat('adblocks')
-ati = ant.nodes.new('ShaderNodeTexImage'); ati.image = bpy.data.images.load(os.path.join(HERE, 'page_tile.jpg'))
-inv = ant.nodes.new('ShaderNodeInvert'); ant.links.new(ati.outputs[0], inv.inputs['Color'])
-mul = ant.nodes.new('ShaderNodeMixRGB'); mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1; mul.inputs[2].default_value = (0.32, 0.27, 0.21, 1)
-ant.links.new(inv.outputs[0], mul.inputs[1])
-add = ant.nodes.new('ShaderNodeMixRGB'); add.blend_type = 'ADD'; add.inputs[0].default_value = 1; add.inputs[2].default_value = (0.018, 0.015, 0.012, 1); ant.links.new(mul.outputs[0], add.inputs[1])
-ab = ant.nodes.new('ShaderNodeBsdfPrincipled'); ab.inputs['Roughness'].default_value = 0.7; ant.links.new(add.outputs[0], ab.inputs['Base Color'])
-at_ = ant.nodes.new('ShaderNodeAttribute'); at_.attribute_type = 'GEOMETRY'; at_.attribute_name = 'appear'
-thr = ant.nodes.new('ShaderNodeValue'); thr.outputs[0].default_value = 0.0
-lt = ant.nodes.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; ant.links.new(at_.outputs['Fac'], lt.inputs[0]); ant.links.new(thr.outputs[0], lt.inputs[1])
-tr = ant.nodes.new('ShaderNodeBsdfTransparent'); mx = ant.nodes.new('ShaderNodeMixShader')
-ant.links.new(lt.outputs[0], mx.inputs[0]); ant.links.new(tr.outputs[0], mx.inputs[1]); ant.links.new(ab.outputs[0], mx.inputs[2]); ant.links.new(mx.outputs[0], aout.inputs[0])
-me.materials.append(am); ads = bpy.data.objects.new('ads', me); sc.collection.objects.link(ads); ads.visible_shadow = False
-K.keyv(thr.outputs[0], [(1512, 0.0), (1545, 0.18), (1575, 0.55), (1598, 1.0)])
+thr = None
+for nm in ('ads_wide', 'ads_sq'):
+    am, ant, aout = K.node_mat('adblocks_' + nm)
+    ati = ant.nodes.new('ShaderNodeTexImage'); ati.image = bpy.data.images.load(os.path.join(TEXD, nm + '.jpg')); ati.interpolation = 'Cubic'
+    # ink on newsprint: slight warm tint + paper fibre variation
+    mul = ant.nodes.new('ShaderNodeMixRGB'); mul.blend_type = 'MULTIPLY'; mul.inputs[0].default_value = 1; mul.inputs[2].default_value = (0.78, 0.72, 0.6, 1)
+    ant.links.new(ati.outputs[0], mul.inputs[1])
+    ab = ant.nodes.new('ShaderNodeBsdfPrincipled'); ab.inputs['Roughness'].default_value = 0.75; ab.inputs['Specular IOR Level'].default_value = 0.1
+    ant.links.new(mul.outputs[0], ab.inputs['Base Color'])
+    at_ = ant.nodes.new('ShaderNodeAttribute'); at_.attribute_type = 'GEOMETRY'; at_.attribute_name = 'appear'
+    tv = ant.nodes.new('ShaderNodeValue'); tv.outputs[0].default_value = 0.0
+    K.keyv(tv.outputs[0], [(1512, 0.0), (1545, 0.25), (1575, 0.65), (1596, 1.0)])
+    lt = ant.nodes.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; ant.links.new(at_.outputs['Fac'], lt.inputs[0]); ant.links.new(tv.outputs[0], lt.inputs[1])
+    tr = ant.nodes.new('ShaderNodeBsdfTransparent'); mx = ant.nodes.new('ShaderNodeMixShader')
+    ant.links.new(lt.outputs[0], mx.inputs[0]); ant.links.new(tr.outputs[0], mx.inputs[1]); ant.links.new(ab.outputs[0], mx.inputs[2]); ant.links.new(mx.outputs[0], aout.inputs[0])
+    me.materials.append(am)
+ads = bpy.data.objects.new('ads', me); sc.collection.objects.link(ads); ads.visible_shadow = False
+ads.hide_render = True; ads.keyframe_insert('hide_render', frame=1511); ads.hide_render = False; ads.keyframe_insert('hide_render', frame=1512)
+
+# the GN reader grid reads as rows of dots from above: swap it for a naturally scattered crowd once the street is flat
+import human_kit2 as H2_
+for o in sc.objects:
+    if o.name.startswith('readers'):
+        o.hide_render = False; o.keyframe_insert('hide_render', frame=1517); o.hide_render = True; o.keyframe_insert('hide_render', frame=1518)
+VAR = []
+for i, (kind, pose, prop) in enumerate((('gent', 'read', 'paper'), ('lady', 'read', 'paper'), ('gent', 'walk', None), ('shop', 'stand', None), ('lady', 'walk', None),
+                                        ('gent', 'stand', 'paper'), ('worker', 'walk', None), ('gent', 'read', 'paper'))):
+    VAR.append(H2_.make_figure('crowdv%d' % i, kind, h=random.uniform(1.62, 1.82), pose=pose, phase=random.random(), seed=60 + i, rim=0.3, prop=prop))
+for v in VAR: v.hide_render = True; v.location = (0, 0, -50)
+crowd = bpy.data.objects.new('crowd_scatter', None); sc.collection.objects.link(crowd)
+rnd2 = random.Random(11); pts = []
+while len(pts) < 520:
+    cx, cy = rnd2.uniform(-40, 40), rnd2.uniform(-20, 75)
+    for k in range(rnd2.choice([1, 1, 2, 2, 3, 4])):   # singles, pairs, little groups
+        x, y = cx + rnd2.uniform(-0.9, 0.9) * (k > 0), cy + rnd2.uniform(-0.9, 0.9) * (k > 0)
+        if all((x - a) ** 2 + (y - b) ** 2 > 0.55 for a, b in pts[-40:]): pts.append((x, y))
+for j, (x, y) in enumerate(pts):
+    o = rnd2.choice(VAR).copy(); sc.collection.objects.link(o); o.parent = crowd
+    o.matrix_world = mat_at(x, y, math.radians(180 + rnd2.uniform(-60, 60)) if rnd2.random() < 0.7 else rnd2.uniform(0, 6.28), PS_.LIFT + 0.015)
+    o.hide_render = True; o.keyframe_insert('hide_render', frame=FA_ - 1); o.keyframe_insert('hide_render', frame=1517)
+    o.hide_render = False; o.keyframe_insert('hide_render', frame=1518)
 
 # ---------------- light: late day -> dusk through scene 09 ----------------
 for f, e_ in ((1105, 4.5), (1400, 4.2), (1500, 2.6), (1600, 1.8)):
