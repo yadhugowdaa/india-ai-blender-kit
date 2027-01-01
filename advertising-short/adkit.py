@@ -104,9 +104,9 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     coin.data.materials.append(m); coin.visible_shadow = False; coin.pass_index = 1  # 1 = no haze
     # stamped text
     tm, tnt, tout = K.node_mat('cointxt')
-    te = tnt.nodes.new('ShaderNodeEmission'); te.inputs['Color'].default_value = (0.75, 0.32, 0.07, 1); te.inputs['Strength'].default_value = strength * 0.55
-    tlw = tnt.nodes.new('ShaderNodeLayerWeight'); tlw.inputs['Blend'].default_value = 0.2
-    te2 = tnt.nodes.new('ShaderNodeEmission'); te2.inputs['Color'].default_value = (1.0, 0.9, 0.6, 1); te2.inputs['Strength'].default_value = strength * 1.1
+    te = tnt.nodes.new('ShaderNodeEmission'); te.inputs['Color'].default_value = (0.55, 0.16, 0.02, 1); te.inputs['Strength'].default_value = strength * 0.45
+    tlw = tnt.nodes.new('ShaderNodeLayerWeight'); tlw.inputs['Blend'].default_value = 0.45
+    te2 = tnt.nodes.new('ShaderNodeEmission'); te2.inputs['Color'].default_value = (1.0, 0.92, 0.65, 1); te2.inputs['Strength'].default_value = strength * 1.6
     tmx = tnt.nodes.new('ShaderNodeMixShader'); tnt.links.new(tlw.outputs['Facing'], tmx.inputs[0])
     tnt.links.new(te.outputs[0], tmx.inputs[1]); tnt.links.new(te2.outputs[0], tmx.inputs[2]); tnt.links.new(tmx.outputs[0], tout.inputs[0])
     txts = []
@@ -117,6 +117,23 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
         o = bpy.data.objects.new('cointxt', cu); bpy.context.scene.collection.objects.link(o)
         o.parent = coin; o.location = (0, r * yoff, r * 0.061)
         o.data.materials.append(tm); o.visible_shadow = False; o.pass_index = 1; txts.append(o)
+    bpy.ops.mesh.primitive_torus_add(major_radius=r * 0.955, minor_radius=r * 0.04, major_segments=192, minor_segments=16)
+    rim = bpy.context.active_object; bpy.ops.object.shade_smooth()
+    rim.parent = coin; rim.location = (0, 0, r * 0.06); rim.pass_index = 1; rim.visible_shadow = False
+    bpy.ops.mesh.primitive_torus_add(major_radius=r * 0.80, minor_radius=r * 0.012, major_segments=192, minor_segments=12)
+    rim2 = bpy.context.active_object; bpy.ops.object.shade_smooth()
+    rim2.parent = coin; rim2.location = (0, 0, r * 0.06); rim2.pass_index = 1; rim2.visible_shadow = False
+    rm, rnt, rout = K.node_mat('coinrim')
+    geo = rnt.nodes.new('ShaderNodeNewGeometry')
+    dl = rnt.nodes.new('ShaderNodeVectorMath'); dl.operation = 'DOT_PRODUCT'; dl.inputs[1].default_value = (-0.5, -0.6, 0.62)
+    rnt.links.new(geo.outputs['Normal'], dl.inputs[0])
+    rmp = rnt.nodes.new('ShaderNodeValToRGB'); rnt.links.new(dl.outputs['Value'], rmp.inputs[0])
+    rmp.color_ramp.elements[0].position = 0.0; rmp.color_ramp.elements[0].color = (0.35, 0.10, 0.01, 1)
+    rmp.color_ramp.elements[1].position = 0.75; rmp.color_ramp.elements[1].color = (1.0, 0.92, 0.62, 1)
+    rem = rnt.nodes.new('ShaderNodeEmission'); rnt.links.new(rmp.outputs[0], rem.inputs['Color']); rem.inputs['Strength'].default_value = strength * 1.2
+    rnt.links.new(rem.outputs[0], rout.inputs[0])
+    rim.data.materials.append(rm); rim2.data.materials.append(rm)
+    # text also gets the same fake light so letters read as stamped relief
     # soft glow halo behind the coin (in 3D, so backlit silhouettes stay black)
     cam = bpy.context.scene.camera
     hp, hmu = K.halo(Vector(loc), r * 1.15, cam.location if cam else Vector((0, -50, 5)), (1.0, 0.45, 0.12), 3.0)

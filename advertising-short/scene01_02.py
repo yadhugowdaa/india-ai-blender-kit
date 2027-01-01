@@ -47,8 +47,8 @@ while placed < N:
     if (y - CAMY) < 3: continue
     up = nrm(x, y)
     base = Vector((x, y, hz(x, y)))
-    fwd = Vector((0, -1, 0)); ax = fwd.cross(up).normalized() * -1
-    yaw = random.uniform(-0.5, 0.5)
+    fwd = (Vector((0, CAMY, 0)) - Vector((x, y, 0))); fwd.z = 0; fwd.normalize(); ax = fwd.cross(up).normalized() * -1
+    yaw = random.uniform(-0.12, 0.12)
     ax = (Matrix.Rotation(yaw, 3, up) @ ax).normalized()
     ay = up.cross(ax).normalized()
     kind = random.random()
@@ -121,9 +121,25 @@ nt.links.new(em.outputs[0], out.inputs[0])
 scr.data.materials.append(m)
 
 bm_, bnt, bout = K.node_mat('blockmat')
-bb = bnt.nodes.new('ShaderNodeBsdfPrincipled'); bb.inputs['Base Color'].default_value = (0.06, 0.06, 0.07, 1)
-bb.inputs['Roughness'].default_value = 0.7; bb.inputs['Specular IOR Level'].default_value = 0.2
-bnt.links.new(bb.outputs[0], bout.inputs[0]); blk.data.materials.append(bm_)
+bb = bnt.nodes.new('ShaderNodeBsdfPrincipled'); bb.inputs['Base Color'].default_value = (0.11, 0.10, 0.10, 1)
+bb.inputs['Roughness'].default_value = 0.32; bb.inputs['Specular IOR Level'].default_value = 0.6
+# fake warm rim from the coin-sun behind: fresnel edges + tops catch gold light
+blw = bnt.nodes.new('ShaderNodeLayerWeight'); blw.inputs['Blend'].default_value = 0.25
+bgeo = bnt.nodes.new('ShaderNodeNewGeometry')
+bdot = bnt.nodes.new('ShaderNodeVectorMath'); bdot.operation = 'DOT_PRODUCT'; bdot.inputs[1].default_value = (0, 0.55, 0.83)
+bnt.links.new(bgeo.outputs['Normal'], bdot.inputs[0])
+bcl = bnt.nodes.new('ShaderNodeMapRange'); bcl.inputs['From Min'].default_value = 0.8; bcl.inputs['From Max'].default_value = 1.0; bcl.inputs['To Max'].default_value = 0.5
+bnt.links.new(bdot.outputs['Value'], bcl.inputs['Value'])
+bmx = bnt.nodes.new('ShaderNodeMath'); bmx.operation = 'MAXIMUM'
+bpw = bnt.nodes.new('ShaderNodeMath'); bpw.operation = 'POWER'; bpw.inputs[1].default_value = 3.0
+bnt.links.new(blw.outputs['Fresnel'], bpw.inputs[0])
+bnt.links.new(bpw.outputs[0], bmx.inputs[0]); bnt.links.new(bcl.outputs[0], bmx.inputs[1])
+bst = bnt.nodes.new('ShaderNodeMath'); bst.operation = 'MULTIPLY'; bst.inputs[1].default_value = float(os.environ.get('RIM', '0.3'))
+bnt.links.new(bmx.outputs[0], bst.inputs[0])
+bemi = bnt.nodes.new('ShaderNodeEmission'); bemi.inputs['Color'].default_value = (1.0, 0.55, 0.22, 1)
+bnt.links.new(bst.outputs[0], bemi.inputs['Strength'])
+badd = bnt.nodes.new('ShaderNodeAddShader'); bnt.links.new(bb.outputs[0], badd.inputs[0]); bnt.links.new(bemi.outputs[0], badd.inputs[1])
+bnt.links.new(badd.outputs[0], bout.inputs[0]); blk.data.materials.append(bm_)
 
 
 CR = float(os.environ.get('CR', '150')); CY = 460.0
@@ -138,8 +154,8 @@ for o in txts:
 for ob in (scr, blk):
     ob.location = (0, 0, 0); ob.keyframe_insert('location', frame=F(4.4)); ob.location = (0, 0, -3.0); ob.keyframe_insert('location', frame=F(6.2))
 sun_dir = Vector((0, CY, CR * 0.6))
-k, f = A.sun_lights(sun_dir, key_e=2.5)
-k.energy = 2.5; k.keyframe_insert('energy', frame=F(3.8)); k.energy = 5.0; k.keyframe_insert('energy', frame=F(5.8))
+k, f = A.sun_lights(sun_dir, key_e=4.5)
+k.energy = 4.5; k.keyframe_insert('energy', frame=F(3.8)); k.energy = 5.0; k.keyframe_insert('energy', frame=F(5.8))
 A.sky(sc, (0, 1, 0.08), [(F(3.8), A.NIGHT), (F(5.8), A.DAWN)], clouds=0.85, cloud_col=(0.16, 0.07, 0.06), nf=NF)
 
 # ---------- camera ----------
