@@ -103,7 +103,7 @@ shop(XL - 4.8, OFF_Y, -1, OFF_W, 7.8, d=4.0, awning=False, extra=[])
 # the newspaper press house: right row, y 13.8..19.6, taller, glowing press door, rollers on the roof
 NP_Y, NP_W, NP_H = 16.7, 5.8, 7.4
 M_SHOPWIN = M_PRESS; S_PRESS.default_value = 0.7
-M_PRESS = img_mat('pressdoor', os.path.join(TEXD, 'int_press.jpg'), strength=0.55, tint=(1.0, 0.8, 0.6), scale=(0.5, 1.0), uoff=0.5, z0=0.0, zh=3.35)
+M_PRESS = img_mat('pressdoor', os.path.join(TEXD, 'int_press.jpg'), strength=0.5, tint=(1.0, 0.8, 0.6), scale=(0.5, 1.0), uoff=0.5, z0=0.0, zh=3.35)
 np_items = [(-1.2, -0.06, 0, 1.2, 0.03, 3.55, M_TRIM), (-1.0, -0.09, 0.0, 1.0, 0.0, 3.35, M_PRESS), (-2.95, -0.12, 3.75, 2.95, 0.0, 3.98, M_TRIM)]
 for i in range(4):
     cx = -2.1 + i * 1.4
@@ -346,7 +346,6 @@ SUNLOC = Vector((0, SUN_Y, 60))
 A.cloud_deck(160, 2400, SUNLOC, density=0.5, scale=5, stretch=3.5)
 A.cloud_deck(70, 1400, SUNLOC, density=0.45, scale=9, stretch=4, lit_pow=9, center=(0, 250))
 A.cloud_deck(110, 1900, SUNLOC, density=0.4, scale=7, stretch=4.5, lit_pow=6)
-A.cloud_deck(42, 900, SUNLOC, density=0.35, scale=12, stretch=5, lit_pow=12, center=(0, 300))
 P.true_surface(x0=-40, x1=40, y0=-20, y1=240, cell=1.0)
 for n in sc.world.node_tree.nodes:
     if n.bl_idname == 'ShaderNodeMapRange' and abs(n.inputs['From Max'].default_value - 0.10) < 1e-4: n.inputs['From Max'].default_value = 0.28
