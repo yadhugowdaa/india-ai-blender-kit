@@ -105,8 +105,8 @@ def sky(sc, sun_dir, grad_keys, glow_col_keys, glow_pow=16.0, clouds=0.8, cloud_
     wn.links.new(sep.outputs['Z'], zo.inputs[0])
     zc = wn.nodes.new('ShaderNodeMath'); zc.operation = 'MAXIMUM'; zc.inputs[1].default_value = 0.0
     wn.links.new(zo.outputs[0], zc.inputs[0])
-    m1 = wn.nodes.new('ShaderNodeMapRange'); m1.inputs['From Max'].default_value = 0.10; wn.links.new(zc.outputs[0], m1.inputs['Value'])
-    m2 = wn.nodes.new('ShaderNodeMapRange'); m2.inputs['From Min'].default_value = 0.08; m2.inputs['From Max'].default_value = 0.45
+    m1 = wn.nodes.new('ShaderNodeMapRange'); m1.interpolation_type = 'SMOOTHERSTEP'; m1.inputs['From Max'].default_value = 0.20; wn.links.new(zc.outputs[0], m1.inputs['Value'])
+    m2 = wn.nodes.new('ShaderNodeMapRange'); m2.interpolation_type = 'SMOOTHERSTEP'; m2.inputs['From Min'].default_value = 0.04; m2.inputs['From Max'].default_value = 0.55
     wn.links.new(zc.outputs[0], m2.inputs['Value'])
     a = wn.nodes.new('ShaderNodeMixRGB'); wn.links.new(m1.outputs[0], a.inputs[0])
     b_ = wn.nodes.new('ShaderNodeMixRGB'); wn.links.new(m2.outputs[0], b_.inputs[0]); wn.links.new(a.outputs[0], b_.inputs[1])

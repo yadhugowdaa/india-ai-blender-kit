@@ -47,3 +47,10 @@ Speed measured 1 Jan: cloud 4 CPU ~40 s/frame; LAPTOP RTX 3050 OPTIX 12.7 s/fram
 | 07 -> 08 | 1104/1105 | Camera ~3 m above the giant newspaper page, columns running away to the horizon, thousands of tiny readers. |
 | 08 -> 09 | 1416/1417 | Street of the page at dusk, Palmer's office door centred, window warm. |
 | 09 -> 10 | 1503/1504 | Same framing, camera starts rising. 10 must end on the opening composition of 01 (coin-sun + screen planet). |
+
+## Sun, coin and sky upgrade (1 Jan 13:55 UTC) - use in every scene with a sun or sky
+- A.molten_sun(loc, r): giant sun sphere, big smeared cream/rust molten blotches (like his sun), darker limb, halo, strength 1.05 (no white clipping), no haze (pass_index 1).
+- A.coin_sun(..., worn=0.45): same molten flow on the face, CALMED behind the lettering (inner disc blends to smooth gold) so $1.3 TRILLION stays the clearest text; darker stamped letters.
+- A.cloud_deck(z, size, sun_loc, density, scale, stretch, lit_pow, center): camera-only emissive cloud layers lit warm toward the sun, navy elsewhere. Stack 2-3 for depth, e.g. cloud_deck(160, 2400, sun, density=0.5, scale=5, stretch=3.5) + cloud_deck(70, 1400, sun, density=0.45, scale=9, stretch=4, lit_pow=9, center=(0, 250)). When you use decks, pass clouds=0 to A.sky.
+- kit30.sky: horizon->mid->top blend is now SMOOTHERSTEP over a wider range (no hard band where navy meets the warm horizon).
+- Example + still: suntest.py, sun-coin-clouds-test.jpg.

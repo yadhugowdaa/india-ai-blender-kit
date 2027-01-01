@@ -173,8 +173,20 @@ def coin_sun(loc, r, strength=1.35, text=(('$1.3', 0.62, 0.20), ('TRILLION', 0.2
     mx = nt.nodes.new('ShaderNodeMixRGB'); mx.inputs[0].default_value = 0.04
     nt.links.new(nz2.outputs[0], mx.inputs[1]); nt.links.new(fine.outputs['Fac'], mx.inputs[2])
     mcol = molten_flow(nt, tc.outputs['Object'], r * 0.5, cream=(1.0, 0.84, 0.48), rust=(0.80, 0.38, 0.09), stretch=1.6)
+    # calm the flow behind the lettering: inner disc blends toward smooth warm gold
+    calm = nt.nodes.new('ShaderNodeMapRange'); calm.interpolation_type = 'SMOOTHSTEP'
+    calm.inputs['From Min'].default_value = 0.55; calm.inputs['From Max'].default_value = 0.82
+    calm.inputs['To Min'].default_value = 0.72; calm.inputs['To Max'].default_value = 0.0
+    _len = nt.nodes.new('ShaderNodeVectorMath'); _len.operation = 'LENGTH'
+    _sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], _sep.inputs[0])
+    _cmb = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(_sep.outputs['X'], _cmb.inputs[0]); nt.links.new(_sep.outputs['Y'], _cmb.inputs[1])
+    nt.links.new(_cmb.outputs[0], _len.inputs[0])
+    _rr = nt.nodes.new('ShaderNodeMath'); _rr.operation = 'DIVIDE'; _rr.inputs[1].default_value = r
+    nt.links.new(_len.outputs['Value'], _rr.inputs[0]); nt.links.new(_rr.outputs[0], calm.inputs['Value'])
+    cmix = nt.nodes.new('ShaderNodeMixRGB'); nt.links.new(calm.outputs[0], cmix.inputs[0])
+    nt.links.new(mcol, cmix.inputs[1]); cmix.inputs[2].default_value = (1.0, 0.74, 0.36, 1)
     class _C: pass
-    cr = _C(); cr.outputs = [mcol]
+    cr = _C(); cr.outputs = [cmix.outputs[0]]
     # rim rings by radius
     sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
     cmb = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(sep.outputs['X'], cmb.inputs[0]); nt.links.new(sep.outputs['Y'], cmb.inputs[1])
